@@ -1090,6 +1090,13 @@ Verification:
 - **Checked:** `npm run check`; `npm test` 411 (new: sent ahead on submit with 1160 at 2,040.00 and no bank money; received later clears 1160, sent once; payment void owed again; send and deposit voided bring 1160 to 0; Pay to supplier on a due deposit sends it ahead; ledger checks match at each step); `npm run test:e2e` 62. Demo server (scratch data): VIS-2026-0008 submitted with a 2,040.00 deposit not received → card "Due from customer · With supplier", Received 0.00, With supplier 2,040.00, Paid to supplier on account (Dubai Visa Services).
 - **AGENTS.md:** not-released note and the SD-2026-0002 step for the owner.
 
+### Owed deposit audit fixes: no refund or use before it is received; a ledger check for 1160
+
+- **Why:** `/ponytail-audit` of the owed-deposit change; the user said "Fix both".
+- **1. Not before it is received:** after sending part of an owed deposit to the supplier, the rest counted as "in hand", so Refund and Use for invoice showed and worked on money the customer never gave. `refundDeposit`, `applyToInvoice` and `forfeitDeposit` now load the deposit with `loadReceived`, which refuses a due deposit ("… is not received yet. Receive it first."); the card hides Refund and Use for invoice while it is due.
+- **2. Ledger check:** the Reconcile page has a 12th check, `deposits_due`: account 1160 against the deposits owed by customers (`depositTotals().owed_cents`).
+- **Checked:** `npm run check`; `npm test` 412 (new: 1,000.00 of an owed 2,040.00 sent, then refund, forfeit and use refused; ledger checks incl. 1160 match; the control-account list and counts now include `deposits_due`); `npm run test:e2e` 62 (12 checks on the dashboard).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

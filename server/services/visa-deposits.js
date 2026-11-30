@@ -170,6 +170,13 @@ function loadOpen(db, id) {
   return deposit;
 }
 
+// Refund, use for an invoice, forfeit: only money the customer has given.
+function loadReceived(db, id) {
+  const deposit = loadOpen(db, id);
+  if (deposit.is_due) throw bad(`Deposit ${deposit.number} is not received yet. Receive it first.`);
+  return deposit;
+}
+
 function eventDate(deposit, value, label) {
   const date = dateISO(value || todayISO(), label);
   if (date < deposit.deposit_date) throw bad(`${label} cannot be before the deposit date`);
@@ -488,7 +495,7 @@ function stillWithSupplier(deposit) {
 
 function refundDeposit(db, id, payload = {}) {
   return db.transaction(() => {
-    const deposit = loadOpen(db, id);
+    const deposit = loadReceived(db, id);
     const amount = payload.amount_cents == null ? deposit.in_hand_cents : cents(payload.amount_cents, 'Refund amount', { min: 1 });
     if (amount <= 0 || amount > deposit.in_hand_cents) {
       throw bad(`Only ${(deposit.in_hand_cents / 100).toFixed(2)} of this deposit can be refunded now.${stillWithSupplier(deposit)}`);
@@ -528,7 +535,7 @@ function refundDeposit(db, id, payload = {}) {
 
 function applyToInvoice(db, id, payload = {}) {
   return db.transaction(() => {
-    const deposit = loadOpen(db, id);
+    const deposit = loadReceived(db, id);
     const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(Number(payload.invoice_id));
     if (!invoice) throw bad('Choose an invoice');
     if (invoice.status !== 'sent') throw bad('Only a sent invoice can be paid from a deposit');
@@ -573,7 +580,7 @@ function applyToInvoice(db, id, payload = {}) {
 
 function forfeitDeposit(db, id, payload = {}) {
   return db.transaction(() => {
-    const deposit = loadOpen(db, id);
+    const deposit = loadReceived(db, id);
     const to = payload.forfeit_to === 'supplier' ? 'supplier' : 'agency';
     const limit = to === 'supplier' ? deposit.with_supplier_cents : deposit.in_hand_cents;
     const amount = payload.amount_cents == null ? limit : cents(payload.amount_cents, 'Amount', { min: 1 });
@@ -675,6 +682,7 @@ function depositTotals(db) {
   const list = listDeposits(db, {}).filter((row) => !row.voided_at);
   return {
     held_cents: list.reduce((sum, row) => sum + row.held_cents, 0),
+    owed_cents: list.reduce((sum, row) => sum + (row.owed_cents || 0), 0),
     with_supplier_cents: list.reduce((sum, row) => sum + row.with_supplier_cents, 0),
   };
 }

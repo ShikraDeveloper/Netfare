@@ -205,6 +205,15 @@ function depositChecks(db) {
       label: 'Deposits held by suppliers',
       href: '#/reports/visa-deposits',
     }),
+    controlCheck({
+      key: 'deposits_due',
+      code: '1160',
+      name: 'Deposits Due from Customers',
+      ledger: accountBalanceCents(db, '1160'),
+      documents: totals.owed_cents,
+      label: 'Deposits owed by customers',
+      href: '#/reports/visa-deposits',
+    }),
   ];
 }
 

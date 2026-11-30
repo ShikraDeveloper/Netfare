@@ -92,8 +92,8 @@ function depositHtml(deposit) {
     deposit.is_due ? `<button class="btn btn-primary btn-sm" data-deposit-action="receive" data-id="${deposit.id}">Receive ${fmtMoney(deposit.amount_cents)}</button>` : '',
     deposit.in_hand_cents > 0 || (deposit.is_due && !deposit.owed_cents) ? `<button class="btn btn-secondary btn-sm" data-deposit-action="to-supplier" data-id="${deposit.id}">Pay to supplier</button>` : '',
     deposit.with_supplier_cents > 0 && !deposit.is_due ? `<button class="btn btn-secondary btn-sm" data-deposit-action="supplier-return" data-id="${deposit.id}">Supplier returned</button>` : '',
-    deposit.in_hand_cents > 0 ? `<button class="btn btn-primary btn-sm" data-deposit-action="refund" data-id="${deposit.id}">Refund</button>` : '',
-    deposit.in_hand_cents > 0 ? `<button class="btn btn-secondary btn-sm" data-deposit-action="apply" data-id="${deposit.id}">Use for invoice</button>` : '',
+    deposit.in_hand_cents > 0 && !deposit.is_due ? `<button class="btn btn-primary btn-sm" data-deposit-action="refund" data-id="${deposit.id}">Refund</button>` : '',
+    deposit.in_hand_cents > 0 && !deposit.is_due ? `<button class="btn btn-secondary btn-sm" data-deposit-action="apply" data-id="${deposit.id}">Use for invoice</button>` : '',
     deposit.held_cents > 0 && !deposit.is_due ? `<button class="btn btn-danger-ghost btn-sm" data-deposit-action="forfeit" data-id="${deposit.id}">Forfeit</button>` : '',
     `<button class="icon-btn danger" data-deposit-action="void-last" data-id="${deposit.id}" title="Void the latest step" aria-label="Void the latest step on ${esc(deposit.number)}">${icon('trash', 15)}</button>`,
   ].join('') : '';

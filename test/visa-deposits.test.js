@@ -36,7 +36,7 @@ function assertBadRequest(fn, pattern) {
 
 function assertChecksMatch() {
   const checks = reconciliation.reconciliationSummary(db).checks;
-  for (const key of ['visa_deposits', 'deposits_with_suppliers', 'trial_balance', 'receivables']) {
+  for (const key of ['visa_deposits', 'deposits_with_suppliers', 'deposits_due', 'trial_balance', 'receivables']) {
     const check = checks.find((item) => item.key === key);
     assert.equal(check.matched, true, `${key} ledger check matches (${check.ledger_cents} vs ${check.documents_cents})`);
   }
@@ -405,5 +405,19 @@ test('Pay to supplier on a deposit not received yet sends it ahead, owed by the 
   assert.deepEqual([before.status, before.owed_cents], ['due', 0], 'nothing marked to go with the visa');
   const sent = deposits.payToSupplier(db, before.id, { vendor_id: vendorId, on_account: true });
   assert.deepEqual([sent.status, sent.owed_cents, sent.with_supplier_cents], ['due', 50_000, 50_000]);
+  assertChecksMatch();
+});
+
+test('a deposit sent ahead in part cannot be refunded, used or forfeited before the customer pays', () => {
+  const v = visaService.createVisaGroup(db, {
+    customer_id: customerId, application_date: '2026-11-26', destination_country: 'UAE', deposit: { not_received: true },
+    applicants: [{ applicant_name: 'Part Sent', deposit_cents: 204_000, sale_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 20_000, account_id: account('4320').id }] }],
+  }).applications[0];
+  visaService.submitVisa(db, v.id);
+  const part = deposits.payToSupplier(db, v.deposits[0].id, { vendor_id: vendorId, on_account: true, amount_cents: 100_000 });
+  assert.deepEqual([part.owed_cents, part.in_hand_cents], [204_000, 104_000]);
+  assertBadRequest(() => deposits.refundDeposit(db, part.id, { account_id: cash() }), /not received yet/);
+  assertBadRequest(() => deposits.forfeitDeposit(db, part.id, { forfeit_to: 'agency', notes: 'x' }), /not received yet/);
+  assertBadRequest(() => deposits.applyToInvoice(db, part.id, { invoice_id: 1 }), /not received yet/);
   assertChecksMatch();
 });
