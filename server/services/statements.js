@@ -56,10 +56,13 @@ function billDetails(db, billId) {
     SELECT b.vendor_id, b.booking_id, b.supplier_ref,
            (SELECT bi.description FROM bill_items bi WHERE bi.bill_id = b.id ORDER BY bi.sort_order, bi.id LIMIT 1) AS first_item,
            (SELECT COUNT(*) FROM bill_items bi WHERE bi.bill_id = b.id) AS item_count,
-           v.number AS visa_number, v.applicant_name, v.visa_type, v.destination_country, v.duration_days, v.nationality, v.passport_number,
-           COALESCE(vc.name, bc.name, '') AS customer_name
+           v.id AS visa_id, v.number AS visa_number, v.applicant_name, v.visa_type, v.destination_country, v.duration_days, v.nationality, v.passport_number,
+           COALESCE(vc.name, bc.name, '') AS customer_name,
+           (SELECT d.number FROM visa_deposit_events e JOIN visa_deposits d ON d.id = e.deposit_id WHERE e.bill_id = b.id) AS deposit_number
     FROM bills b
-    LEFT JOIN visa_applications v ON v.id = b.visa_id
+    -- A visa's own bill, or the bill of a visa deposit put on the supplier's account.
+    LEFT JOIN visa_applications v ON v.id = COALESCE(b.visa_id,
+      (SELECT d.visa_id FROM visa_deposit_events e JOIN visa_deposits d ON d.id = e.deposit_id WHERE e.bill_id = b.id))
     LEFT JOIN customers vc ON vc.id = v.customer_id
     LEFT JOIN bookings bk ON bk.id = b.booking_id
     LEFT JOIN customers bc ON bc.id = bk.customer_id
@@ -72,10 +75,18 @@ function billDetails(db, billId) {
     item_count: row.item_count,
     customer_name: row.customer_name,
     booking: row.booking_id ? bookingDetails(db, row.booking_id, row.vendor_id) : null,
+    deposit_number: row.deposit_number || null,
     visa: row.visa_number ? {
       number: row.visa_number, applicant_name: row.applicant_name, visa_type: row.visa_type,
       destination_country: row.destination_country, duration_days: row.duration_days,
       nationality: row.nationality, passport: row.passport_number,
+      // The visa's security deposit with this supplier, always shown with the visa.
+      deposits: row.deposit_number ? [] : db.prepare(`
+        SELECT d.number, e.amount_cents, e.event_date AS date, e.method, bb.number AS bill_number
+        FROM visa_deposit_events e JOIN visa_deposits d ON d.id = e.deposit_id LEFT JOIN bills bb ON bb.id = e.bill_id
+        WHERE d.visa_id = ? AND e.event_type = 'to_supplier' AND e.voided_at IS NULL AND e.vendor_id = ?
+        ORDER BY e.id
+      `).all(row.visa_id, row.vendor_id),
     } : null,
   };
 }
@@ -508,7 +519,11 @@ function customerDeposits(db, customerId, range) {
     if (row.event_type === 'forfeit') return { ...row, description: `Deposit forfeited${row.notes ? ` · ${row.notes}` : ''}`, debit_cents: row.amount_cents, credit_cents: 0 };
     return { ...row, description: `Deducted by the visa supplier${row.notes ? ` · ${row.notes}` : ''}`, debit_cents: row.deduction_cents, credit_cents: 0 };
   });
-  if (!rows.length) return null;
+  // Deposits still to be paid by the customer, as at the statement's end.
+  const due = require('./visa-deposits').listDeposits(db, { customer_id: customerId, status: 'due' })
+    .filter((row) => row.deposit_date <= range.to)
+    .map((row) => ({ number: row.number, date: row.deposit_date, visa_number: row.visa_number, applicant_name: row.applicant_name, amount_cents: row.amount_cents, with_supplier: row.with_supplier_cents > 0 }));
+  if (!rows.length && !due.length) return null;
   const movement = (row) => row.credit_cents - row.debit_cents;
   const opening = rows.filter((row) => range.from && row.date < range.from).reduce((sum, row) => sum + movement(row), 0);
   let balance = opening;
@@ -518,7 +533,7 @@ function customerDeposits(db, customerId, range) {
       balance += movement(row);
       return { ...row, balance_cents: balance };
     });
-  return { opening_held_cents: opening, closing_held_cents: balance, transactions };
+  return { opening_held_cents: opening, closing_held_cents: balance, transactions, due, due_total_cents: due.reduce((sum, row) => sum + row.amount_cents, 0) };
 }
 
 // Customer advances are money received before an invoice, held in 2400. Like

@@ -30,10 +30,11 @@ function balanceRow(row) {
       </td>
       <td class="num">${row.open_invoice_count || 0}</td>
       <td class="num ${row.outstanding_cents > 0 ? 'amount-due' : 'muted'}">${fmtMoney(row.outstanding_cents)}</td>
+      <td class="num ${row.deposit_due_cents > 0 ? 'amount-due' : 'muted'}">${fmtMoney(row.deposit_due_cents)}</td>
       <td class="num ${row.unapplied_credit_cents > 0 ? 'amount-ok' : 'muted'}">${fmtMoney(row.unapplied_credit_cents)}</td>
       <td class="num ${row.advance_cents > 0 ? 'amount-ok' : 'muted'}">${fmtMoney(row.advance_cents)}</td>
       <td class="num ${row.cancellation_refund_cents > 0 ? 'amount-ok' : 'muted'}">${fmtMoney(row.cancellation_refund_cents)}</td>
-      <td class="num ${netClass(row.net_balance_cents)}">${fmtMoney(row.net_balance_cents)}</td>
+      <td class="num ${netClass(row.to_collect_cents)}">${fmtMoney(row.to_collect_cents)}</td>
       <td>
         <div class="row-actions">
           <a class="icon-btn" href="#/customer-balances/${row.id}" title="Balance details" aria-label="Balance details for ${esc(row.name)}">${icon('wallet', 16)}</a>
@@ -53,7 +54,7 @@ export async function render(container) {
     sum.credits += row.unapplied_credit_cents;
     sum.advances += row.advance_cents;
     sum.refunds += row.cancellation_refund_cents;
-    sum.net += row.net_balance_cents;
+    sum.net += row.to_collect_cents;
     return sum;
   }, { outstanding: 0, overdue: 0, credits: 0, advances: 0, refunds: 0, net: 0 });
 
@@ -104,6 +105,7 @@ export async function render(container) {
               <th scope="col">Customer</th>
               <th scope="col" class="num">Open invoices</th>
               <th scope="col" class="num">A/R due</th>
+              <th scope="col" class="num">Deposit due</th>
               <th scope="col" class="num">Credits</th>
               <th scope="col" class="num">Advances</th>
               <th scope="col" class="num">Refund payable</th>
@@ -155,7 +157,7 @@ export async function render(container) {
     const archived = showArchived.checked;
     filtered = balances.filter((row) => {
       if (!archived && !row.is_active) return false;
-      if (balanceOnly && row.outstanding_cents === 0 && row.credit_balance_cents === 0) return false;
+      if (balanceOnly && row.outstanding_cents === 0 && row.deposit_due_cents === 0 && row.credit_balance_cents === 0) return false;
       if (!term) return true;
       return [row.name, row.email, row.phone, row.notes]
         .some((value) => String(value || '').toLowerCase().includes(term));

@@ -124,6 +124,7 @@ Demo server for looking at screens (scratch data only):
 ## Where things stand (update this)
 
 - Latest release: **1.0.36** (30 Nov 2026).
+- Not released yet: a visa deposit the customer still has to pay counts on the customer: "Deposit due" and "Total to collect" cards, a row with the open invoices, a "Deposit due" column in Customer balances, and "Security deposits due from you" on the statement (apart from A/R and ageing). On the supplier statement each visa line lists its security deposit under it, and a deposit's own bill names its visa and applicant.
 - Not released yet: the dashboard's "Portal wallets" card shows prepaid wallets only (it also added money paid ahead to credit suppliers such as HolidaySpace).
 - In 1.0.36: a deposit "Not received yet" with "With the visa to the supplier" goes to the supplier when the visa is submitted, owed by the customer (account **1160 Deposits Due from Customers**: Dr 1160 / Cr 2600, `visa_deposits.due_entry_id`); the card shows "Due from customer" and "With supplier". The customer's payment later is Dr bank / Cr 1160 (no new supplier step). "Pay to supplier" on a due deposit does the same by hand (for deposits submitted before this, like SD-2026-0002 on VIS-2026-0055). Voiding the payment makes it owed again; voiding the send and then the deposit undoes 1160. While owed, refund, use for an invoice and forfeit are refused, and the Reconcile page checks 1160 against what is owed (12 ledger checks now).
 - In 1.0.35: voiding a paid (direct) invoice keeps the money as the customer's advance (ADV, reference "Void of INV-…"; Dr 1100 / Cr 2400, no cash or bank move); giving it back is a refund of that advance. Admin and job-workflow voids still undo everything. The payment void dialog warns that it takes the money out of cash or bank. The DSR has its own **Voided invoices** list (Kept as advance column) and a "Voided earlier sales" line, apart from Cancellations & Refunds; the void flow label is "Voids (money given back)".
@@ -146,7 +147,7 @@ Waiting on the owner:
 - `data/` in this folder can go to the Trash if the owner no longer needs it. Only the owner may move it.
 
 Later (only when asked):
-- From the deposit mockups, not built yet: "Deposit due" on the customer statement, and due deposits in the invoice's own Record payment.
+- From the deposit mockups, not built yet: due deposits in the invoice's own Record payment.
 - A credit supplier returning a deposit by reducing what we owe (now only a return into bank, cash or a wallet is possible).
 - VAT.
 - Help panel, further phases.

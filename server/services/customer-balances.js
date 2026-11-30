@@ -47,7 +47,12 @@ const balanceSelect = `
           ), 0)
       ))
       FROM cancellations cc WHERE cc.customer_id = c.id
-    ), 0) AS cancellation_refund_cents
+    ), 0) AS cancellation_refund_cents,
+    -- Visa security deposits the customer still has to pay (not sales: apart from A/R).
+    COALESCE((
+      SELECT SUM(d.amount_cents) FROM visa_deposits d JOIN visa_applications v ON v.id = d.visa_id
+      WHERE d.customer_id = c.id AND d.is_due = 1 AND d.voided_at IS NULL AND v.status NOT IN ('cancelled', 'rejected')
+    ), 0) AS deposit_due_cents
   FROM customers c
 `;
 
@@ -57,6 +62,7 @@ function decorate(row) {
   const advances = Number(row.advance_cents) || 0;
   const refundPayable = Number(row.cancellation_refund_cents) || 0;
   const creditBalance = unappliedCredits + advances + refundPayable;
+  const depositDue = Number(row.deposit_due_cents) || 0;
   return {
     ...row,
     outstanding_cents: outstanding,
@@ -66,7 +72,10 @@ function decorate(row) {
     advance_cents: advances,
     cancellation_refund_cents: refundPayable,
     credit_balance_cents: creditBalance,
+    deposit_due_cents: depositDue,
     net_balance_cents: outstanding - creditBalance,
+    // What to ask the customer for: invoices and deposits due, less what we hold for them.
+    to_collect_cents: outstanding + depositDue - creditBalance,
   };
 }
 
@@ -77,7 +86,7 @@ function listCustomerBalances(db, { search, include_inactive, only_with_balance 
   const withBalance = only_with_balance === true || only_with_balance === '1' || only_with_balance === 'true';
   // Who owes the longest first (oldest unpaid due date, then the larger
   // amount); then customers we owe money to; then everyone else by name.
-  const group = (row) => (row.outstanding_cents > 0 ? 0 : row.credit_balance_cents > 0 ? 1 : 2);
+  const group = (row) => (row.outstanding_cents > 0 || row.deposit_due_cents > 0 ? 0 : row.credit_balance_cents > 0 ? 1 : 2);
   rows.sort((a, b) => group(a) - group(b)
     || (group(a) === 0 ? String(a.oldest_due_date).localeCompare(String(b.oldest_due_date)) || b.outstanding_cents - a.outstanding_cents : 0)
     || (group(a) === 1 ? b.credit_balance_cents - a.credit_balance_cents : 0)
@@ -86,6 +95,7 @@ function listCustomerBalances(db, { search, include_inactive, only_with_balance 
     if (!withInactive && !row.is_active) return false;
     if (withBalance
       && row.outstanding_cents === 0
+      && row.deposit_due_cents === 0
       && row.credit_balance_cents === 0) return false;
     if (!term) return true;
     return [row.name, row.email, row.phone, row.notes]
@@ -194,8 +204,11 @@ function getCustomerBalance(db, customerId) {
       cancellation_refund_cents: customer.cancellation_refund_cents,
       credit_balance_cents: customer.credit_balance_cents,
       net_balance_cents: customer.net_balance_cents,
+      deposit_due_cents: customer.deposit_due_cents,
+      to_collect_cents: customer.to_collect_cents,
     },
     open_invoices: openInvoices(db, id),
+    due_deposits: require('./visa-deposits').listDeposits(db, { customer_id: id, status: 'due' }),
     credits: customerCredits(db, id),
     advances: customerAdvances(db, id),
     receipts: customerReceipts(db, id),

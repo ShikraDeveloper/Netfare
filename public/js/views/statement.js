@@ -21,6 +21,23 @@ import {
 // Advances and visa security deposits run as their own balances: money we
 // hold for the customer, separate from what they owe on invoices. Each shows
 // as one line; its history opens on click.
+// Deposits the customer still has to pay (not part of the amount due above).
+function depositsDueHtml(held) {
+  if (!held?.due?.length) return '';
+  return `
+    <div class="statement-held" data-statement-deposits-due>
+      <div class="table-wrap">
+      <table class="data statement-table"><caption class="sr-only">Security deposits due from you</caption>
+        <thead><tr><th scope="col">Date</th><th scope="col">Reference</th><th scope="col">Description</th><th scope="col" class="num">Due from you</th></tr></thead>
+        <tbody>${held.due.map((row) => `
+          <tr><td class="nowrap">${esc(fmtDate(row.date, { short: true }))}</td><td class="nowrap"><span class="statement-ref">${esc(row.number)}</span></td>
+            <td>Security deposit due · ${esc([row.visa_number, row.applicant_name].filter(Boolean).join(' · '))}</td><td class="num">${fmtMoney(row.amount_cents)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="3">Security deposits due from you</td><td class="num">${fmtMoney(held.due_total_cents)}</td></tr></tfoot>
+      </table>
+      </div>
+    </div>`;
+}
+
 function heldSectionHtml(held, { title, attr, note }) {
   if (!held || (!held.transactions.length && !held.opening_held_cents)) return '';
   return `
@@ -238,6 +255,7 @@ export async function render(container, { params = [], query = new URLSearchPara
       ${kind === 'customer' ? bankHtml(data.company, closing) : ''}
       ${heldSectionHtml(data.advances, { title: 'Advances held for you', attr: 'data-statement-advances', note: 'Money received before an invoice. It is used for your next invoice or refunded, and is not part of the amount due above.' })}
       ${heldSectionHtml(data.deposits, { title: 'Security deposits held for you', attr: 'data-statement-deposits', note: 'Deposits are refundable and are not part of the amount due above.' })}
+      ${depositsDueHtml(data.deposits)}
 
       <div class="statement-foot">
         <p>${esc([data.company.company_name, data.company.company_email, data.company.company_phone].filter(Boolean).join(' · '))}</p>

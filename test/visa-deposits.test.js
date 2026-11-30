@@ -421,3 +421,33 @@ test('a deposit sent ahead in part cannot be refunded, used or forfeited before 
   assertBadRequest(() => deposits.applyToInvoice(db, part.id, { invoice_id: 1 }), /not received yet/);
   assertChecksMatch();
 });
+
+test('a deposit due counts on the customer page and statement; on the supplier statement it shows with its visa', () => {
+  const customerBalances = require('../server/services/customer-balances');
+  const portals = require('../server/services/portals');
+  const dueCustomer = Number(db.prepare("INSERT INTO customers (name) VALUES ('Owes A Deposit')").run().lastInsertRowid);
+  const agent = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Statement Visa Agent')").run().lastInsertRowid);
+  portals.createPortal(db, { name: 'Statement Visa Agent', portal_type: 'visa_agent', settlement: 'credit', vendor_id: agent });
+  const v = visaService.createVisaGroup(db, {
+    customer_id: dueCustomer, application_date: '2026-11-26', destination_country: 'UAE', deposit: { not_received: true, send_with_visa: true },
+    applicants: [{
+      applicant_name: 'Shown With Visa', deposit_cents: 204_000,
+      sale_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 103_000, account_id: account('4320').id }],
+      cost_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 100_000, account_id: account('5120').id, vendor_id: agent }],
+    }],
+  }).applications[0];
+  visaService.submitVisa(db, v.id);
+
+  const page = customerBalances.getCustomerBalance(db, dueCustomer);
+  assert.deepEqual([page.summary.outstanding_cents, page.summary.deposit_due_cents, page.summary.to_collect_cents], [103_000, 204_000, 307_000]);
+  assert.equal(page.due_deposits.length, 1);
+  assert.equal(customerBalances.listCustomerBalances(db, {}).find((row) => row.id === dueCustomer).deposit_due_cents, 204_000);
+  const statement = statements.customerStatement(db, dueCustomer, { from: '2026-11-01' });
+  assert.deepEqual([statement.deposits.due.length, statement.deposits.due_total_cents], [1, 204_000]);
+
+  const lines = statements.vendorStatement(db, agent, {}).transactions.filter((row) => row.kind === 'bill');
+  const visaLine = lines.find((row) => !row.deposit_number);
+  const depositLine = lines.find((row) => row.deposit_number);
+  assert.deepEqual(visaLine.visa.deposits.map((d) => [d.number, d.amount_cents, d.bill_number]), [[page.due_deposits[0].number, 204_000, depositLine.reference]]);
+  assert.deepEqual([depositLine.visa.applicant_name, depositLine.visa.number], ['Shown With Visa', v.number]);
+});

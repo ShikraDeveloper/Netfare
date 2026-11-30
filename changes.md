@@ -1112,6 +1112,16 @@ Verification:
 - **What:** the card uses `portalStats().prepaid_balance_cents` instead of the total of all portals (`public/js/views/dashboard.js`). HolidaySpace's paid-ahead money stays on the Portals page.
 - **Checked:** `npm run check`; `npm run test:e2e` 62 (the dashboard test now checks the card equals the prepaid portals' balances).
 
+### Deposit due on the customer; on the supplier statement, a deposit always with its visa
+
+- **Why:** The owner said a deposit due was not counted on the customer ("customer account me deposit wala due count hi nai hota"). On a read-only copy of the books, Mohsan Ashraf showed 1,030.00 (INV-2026-0099) while SD-2026-0004 (2,040.00) was owed and already with HolidaySpace. A mockup was approved, and the owner added: "supplier statement me deposit visa application k sath hi dekhna chaiye hamesha".
+- **What:**
+  - Customer balances (`server/services/customer-balances.js`): `deposit_due_cents` (due deposits of live visas) and `to_collect_cents` (invoices + deposits due − credits); the detail has `due_deposits`. `net_balance_cents` and A/R stay as they were.
+  - Customer page (`customer-balance-detail.js`): cards Invoices due, Deposit due (when any), Credit, Refund due, Total to collect; the deposit is a row under the open invoices with a Due badge and "already with the supplier" when sent. Customer balances list: a Deposit due column; Net position and "only with a balance" include it.
+  - Customer statement (`statements.js`, `statement.js`): "Security deposits due from you" under the deposits held, as at the statement's end; not part of the amount due or ageing.
+  - Supplier statement: `billDetails` finds the visa of a deposit's own bill (named "Security deposit SD-… · applicant"), and a visa's bill lists its deposits with that supplier under the line ("on account, BILL-…", or how it was paid) (`statement-lines.js`).
+- **Checked:** `npm run check`; `npm test` 413 (new: a deposit due counts 2,040.00 on the customer page and list, total to collect 3,070.00, the statement lists it; on the supplier statement the visa line lists the deposit and its bill, and the deposit bill names the visa and applicant); `npm run test:e2e` 62. On a read-only copy of the real books (deleted after): Mohsan Ashraf shows Invoices due 1,030.00, Deposit due 2,040.00, Total to collect 3,070.00; HolidaySpace's statement lists SD-2026-0003 under BILL-2026-0099 and SD-2026-0004 under BILL-2026-0101.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

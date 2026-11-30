@@ -39,6 +39,20 @@ function invoiceRows(invoices) {
   `).join('');
 }
 
+// Visa security deposits still to be paid: listed with the open invoices.
+function dueDepositRows(deposits = []) {
+  return deposits.map((deposit) => `
+    <tr class="clickable" data-href="#/visas/${deposit.visa_id}" tabindex="0" data-deposit-due-row>
+      <td><div class="cell-main">${esc(deposit.number)} · Security deposit</div><div class="cell-sub">${esc([deposit.visa_number, deposit.applicant_name, deposit.with_supplier_cents > 0 ? 'already with the supplier' : ''].filter(Boolean).join(' · '))}</div></td>
+      <td class="nowrap">${esc(fmtDate(deposit.deposit_date))}</td>
+      <td class="num">${fmtMoney(deposit.amount_cents)}</td>
+      <td class="num">${fmtMoney(0)}</td>
+      <td class="num">—</td>
+      <td class="num amount-due">${fmtMoney(deposit.amount_cents)}</td>
+      <td><span class="badge badge-deposit-due">Due</span></td>
+    </tr>`).join('');
+}
+
 function creditRows(credits) {
   return credits.map((credit) => `
     <tr class="clickable" data-href="#/credits/${credit.id}" tabindex="0">
@@ -137,10 +151,11 @@ export async function render(container, { params } = {}) {
 
   container.innerHTML = `
     <div class="kpi-grid">
-      ${numberCardHtml({ label: 'To collect', cents: summary.outstanding_cents, overdue: summary.overdue_cents > 0 })}
+      ${numberCardHtml({ label: 'Invoices due', cents: summary.outstanding_cents, overdue: summary.overdue_cents > 0 })}
+      ${summary.deposit_due_cents ? numberCardHtml({ label: 'Deposit due', cents: summary.deposit_due_cents }) : ''}
       ${numberCardHtml({ label: 'Credit', cents: creditTotal - summary.cancellation_refund_cents })}
       ${numberCardHtml({ label: 'Refund due', cents: summary.cancellation_refund_cents })}
-      ${numberCardHtml({ label: 'Net', cents: summary.net_balance_cents })}
+      ${numberCardHtml({ label: summary.deposit_due_cents ? 'Total to collect' : 'Net', cents: summary.to_collect_cents })}
     </div>
 
     <div class="card">
@@ -161,7 +176,7 @@ export async function render(container, { params } = {}) {
               <th scope="col">Status</th>
             </tr>
           </thead>
-          <tbody>${invoiceRows(data.open_invoices)}</tbody>
+          <tbody>${data.open_invoices.length || !(data.due_deposits || []).length ? invoiceRows(data.open_invoices) : ''}${dueDepositRows(data.due_deposits)}</tbody>
         </table>
       </div>
     </div>

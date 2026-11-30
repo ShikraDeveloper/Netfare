@@ -17,10 +17,20 @@ export function particulars(row, kind) {
   const customer = kind === 'vendor' ? row.customer_name : '';
   const ref = row.supplier_ref ? `Ref ${row.supplier_ref}` : '';
   if (visa && visa.applicant_name) {
+    // A deposit's own bill names its visa; a visa's bill lists its deposit under it.
+    if (row.deposit_number) {
+      return { top: [`Security deposit ${row.deposit_number}`, visa.applicant_name], sub: [visa.number, customer, ref] };
+    }
+    const deposits = visa.deposits || [];
     return {
       top: [visa.applicant_name, visa.nationality],
       sub: [kind === 'vendor' ? visa.passport : visa.passport_masked, titleCase(visa.visa_type),
         Number(visa.duration_days) > 0 ? `${visa.duration_days} days` : '', customer, ref],
+      list: deposits.map((d) => ({
+        text: `Security deposit ${d.number}`,
+        detail: `${fmtMoney(d.amount_cents)} · ${d.bill_number ? `on account, ${d.bill_number}` : d.method || 'paid'}`,
+      })),
+      listLabel: deposits.length === 1 ? '1 deposit' : `${deposits.length} deposits`,
     };
   }
   if (booking) {
