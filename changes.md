@@ -1106,6 +1106,12 @@ Verification:
 - **AGENTS.md:** latest release 1.0.36, the not-released notes now say "In 1.0.36", and how to re-run a release job that got no machine.
 - **After the update in the office:** on VIS-2026-0055, Pay to supplier on SD-2026-0002 with "HolidaySpace · add to what we owe".
 
+### Dashboard "Portal wallets": prepaid wallets only
+
+- **Why:** The owner said the dashboard card showed the wrong balance ("dashboard pay card galat balance dekha raha hy"). On a read-only copy of the books (deleted after) it showed 1,066.75: Akbar Travel Online 156.72 + NDC Portal 190.00 + HolidaySpace 720.03, but HolidaySpace is a credit account (money paid ahead), not a wallet. The ledger (1400) was right. The owner chose "Sirf wallets 346.72".
+- **What:** the card uses `portalStats().prepaid_balance_cents` instead of the total of all portals (`public/js/views/dashboard.js`). HolidaySpace's paid-ahead money stays on the Portals page.
+- **Checked:** `npm run check`; `npm run test:e2e` 62 (the dashboard test now checks the card equals the prepaid portals' balances).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

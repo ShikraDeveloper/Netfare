@@ -421,7 +421,7 @@ export async function render(container, { query } = {}) {
       ${numberCardHtml({ label: 'Cash', cents: data.cash_cents, href: '#/banking' })}
       ${numberCardHtml({ label: 'To collect', cents: data.ar_outstanding_cents, href: '#/customer-balances', overdue: data.overdue_ar_cents > 0 })}
       ${numberCardHtml({ label: 'To pay', cents: data.ap_outstanding_cents, href: '#/bills', overdue: data.overdue_ap_cents > 0 })}
-      ${numberCardHtml({ label: 'Portal wallets', cents: data.portals?.balance_cents ?? 0, href: '#/portals' })}
+      ${numberCardHtml({ label: 'Portal wallets', cents: data.portals?.prepaid_balance_cents ?? 0, href: '#/portals' })}
     </div>
 
     ${isEmpty ? '' : ledgerChecksCard(reconciliation)}

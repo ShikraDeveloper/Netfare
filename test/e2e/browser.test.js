@@ -980,6 +980,10 @@ test('dashboard ledger checks, settlement attachments and the audit chain page',
   await openRoute('/dashboard');
   const card = page.locator('[data-ledger-checks]');
   await card.waitFor();
+  // Portal wallets: prepaid wallets only, not money paid ahead to credit suppliers.
+  const wallets = (await getJson(baseUrl, '/api/portals')).filter((p) => p.settlement === 'prepaid').reduce((sum, p) => sum + p.balance_cents, 0);
+  const walletCard = page.locator('.kpi', { hasText: 'Portal wallets' }).locator('.kpi-value');
+  assert.equal(Math.round(Number((await walletCard.innerText()).replace(/[^0-9.-]/g, '')) * 100), wallets);
   assert.equal(await card.getAttribute('open'), reconciliation.all_matched ? null : '', 'folded when everything matches');
   if (reconciliation.all_matched) await card.locator('summary').click();
   assert.equal(await card.locator('tbody tr').count(), 12);
