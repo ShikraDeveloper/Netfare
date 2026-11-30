@@ -139,6 +139,7 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
+- Old (pre-November) security deposits with HolidaySpace were the customers' money, but were opened as Prepayments (1200) against Opening Balance Equity, and two supplier credits (SCN-2026-0002 sumaia salem, SCN-2026-0003 mateen begum, 970.00 each) used them on bills. To do in the app's Journal: (1) sumaia salem was refunded in November but it was never recorded: on that date Dr 3900 Opening Balance Equity 970 / Cr bank or cash 970; (2) mateen begum is still owed 970 (Prepayments shows −970 until then): when paid, Dr 1200 Prepayments 970 / Cr bank or cash 970.
 - After updating to 1.0.36: on VIS-2026-0055, press "Pay to supplier" on SD-2026-0002 and choose "HolidaySpace · add to what we owe" (it was submitted before deposits could go ahead).
 - After updating, in the app: upload the logo again (Settings → Company), set company customers to "Company" with their payment days, and set the HolidaySpace credit limit if there is one.
 - Decide what to do about Sadia Sohail's duplicate invoices.
