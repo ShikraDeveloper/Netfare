@@ -135,3 +135,35 @@ test('an advance can be recorded for a customer without a booking or visa, and u
   advanceService.refundAdvance(db, general.id, { refund_date: '2026-10-07', payment_account_id: account('1010').id });
   assert.equal(advanceService.getAdvance(db, general.id).remaining_cents, 0);
 });
+
+test("a customer's old deposit given back by a supplier goes on their account from 1200, with no money in, and is refunded later", () => {
+  const { dailySales } = require('../server/services/reports/daily-sales');
+  const bal = (code) => db.prepare(`SELECT COALESCE(SUM(l.debit_cents - l.credit_cents), 0) AS b FROM journal_lines l
+    JOIN accounts a ON a.id = l.account_id WHERE a.code = ?`).get(code).b;
+  const owner = customer('Old Deposit Owner');
+  const day = '2026-11-28';
+  const before = { prepaid: bal('1200'), bank: bal('1010'), advances: bal('2400') };
+  const advance = advanceService.createAdvance(db, {
+    customer_id: owner, amount_cents: 97_000, advance_date: day, deposit_account_id: account('1200').id, method: 'Old deposit',
+    reference: 'Old security deposit with HolidaySpace',
+  });
+  assert.deepEqual([bal('1200') - before.prepaid, bal('1010') - before.bank, bal('2400') - before.advances], [97_000, 0, -97_000]);
+  assert.ok(!dailySales(db, day, day).sections.collections.some((row) => row.number === advance.number), 'no money came in that day');
+  assert.throws(() => advanceService.createAdvance(db, { customer_id: owner, amount_cents: 1_000, deposit_account_id: account('4300').id }), /cash or bank/);
+  advanceService.refundAdvance(db, advance.id, { payment_account_id: account('1010').id, refund_date: day, method: 'Bank transfer' });
+  assert.equal(bal('1010') - before.bank, -97_000, 'the bank pays when she is paid back');
+  const checks = reconciliation.reconciliationSummary(db).checks;
+  for (const key of ['customer_advances', 'trial_balance']) assert.equal(checks.find((c) => c.key === key).matched, true, key);
+});
+
+test("a supplier credit's note shows on the supplier statement", () => {
+  const supplierCredits = require('../server/services/supplier-credits');
+  const vendor = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Old Deposit Supplier')").run().lastInsertRowid);
+  supplierCredits.createSupplierCredit(db, {
+    vendor_id: vendor, credit_date: '2026-11-28', amount_cents: 97_000,
+    items: [{ description: 'Supplier credit', account_id: account('1200').id, amount_cents: 97_000 }],
+    notes: 'mateen begum aziz hussain ahmed\nIndia, U7337816',
+  });
+  const line = statements.vendorStatement(db, vendor, {}).transactions.find((row) => row.kind === 'supplier_credit');
+  assert.equal(line.note, 'mateen begum aziz hussain ahmed');
+});

@@ -473,8 +473,11 @@ function vendorTransactions(db, vendorId) {
       };
     }
     if (row.kind === 'supplier_credit') {
+      // What the credit was for, from its note's first line (an applicant, an old deposit).
+      const note = String(db.prepare('SELECT notes FROM supplier_credit_notes WHERE id = ?').get(row.id)?.notes || '').split('\n')[0].trim();
       return {
         ...row,
+        note,
         description: `Supplier credit ${row.reference}${row.related ? ` · ${row.related}` : ''}`,
         debit_cents: row.amount_cents,
         credit_cents: 0,

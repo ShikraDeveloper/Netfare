@@ -1132,6 +1132,16 @@ Verification:
   - The closing balance and ageing are unchanged; the running balance shows the deposit on the visa's date (accepted with the mockup).
 - **Checked:** `npm run check`; `npm test` 413 (the supplier-statement test now expects one line of 3,040.00 = 1,000.00 + 2,040.00, the deposit folded, closing unchanged); `npm run test:e2e` 62. HolidaySpace's statement printed from a fresh read-only copy (deleted after): BILL-2026-0099 and BILL-2026-0101 at 3,040.00 each with the deposit under them, no BILL-2026-0100 / 0102 lines, closing 4,389.97 as before.
 
+### Advance from an old deposit (1200); supplier credit notes on statements
+
+- **Why:** HolidaySpace used two customers' old (pre-November) security deposits on our bills (SCN-2026-0002 sumaia salem, SCN-2026-0003 mateen begum, 970.00 each), but the deposits were opened as Prepayments against equity, so the 970.00 still owed to mateen begum was nowhere on her account and the statement only said "Supplier credit". The owner asked for the entries to put the deposit on the customer's account first ("agar customer k account me transfer kerna ho deposit to entries batao pahlay vo kero") and then "ok bana do sub".
+- **What:**
+  - `createAdvance` (`server/services/advances.js`) accepts 1200 Prepayments as "received into" for an advance (not a receipt, no bank charges): Dr 1200 / Cr 2400, an ADV document, so the customer page and the advances ledger check stay right. Record advance offers "1200 · Prepayments (old deposit with a supplier)" (`customer-advance-modals.js`). Refund advance and Use for an invoice work as for any advance.
+  - The DSR leaves an advance from a non-cash account out of money received (`dsr-sections.js`), as no money came in.
+  - Supplier statements show the first line of a supplier credit's note on its line ("Supplier credit · mateen begum aziz hussain ahmed") (`statements.js`, `statement-lines.js`).
+- **For the owner (AGENTS.md):** sumaia salem: a journal on the November refund date, Dr 3900 / Cr bank or cash 970.00. Mateen begum: Record advance 970.00 into 1200 on her customer, then Refund advance when paid.
+- **Checked:** `npm run check`; `npm test` 415 (new: an advance from 1200 moves 1200 and 2400 only, is not money received in the DSR, a revenue account is refused, its refund pays from the bank, advances and trial balance checks match; a supplier credit's note shows on the statement line); `npm run test:e2e` 62.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

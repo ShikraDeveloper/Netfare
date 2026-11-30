@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { centsToInput, currencySymbol, esc, fmtDate, fmtMoney, openModal, optionsHtml, todayISO, toast, toCents, voidDialog } from '../ui.js';
 import { depositAccounts } from './job-modals.js';
+import { assetAccounts } from '../store.js';
 import { bindMethodAccount } from '../payment-methods.js';
 import { bankChargesFieldHtml, bindBankCharges, readBankCharges } from '../bank-charges.js';
 
@@ -25,7 +26,11 @@ export function openRecordAdvance(customer, onDone) {
       </div>
       <div class="field"><label for="ca-date">Date received</label><input class="input" id="ca-date" type="date" value="${todayISO()}" required></div>
       <div class="field"><label for="ca-method">Method</label><select class="input" id="ca-method">${METHODS.map((m) => `<option>${m}</option>`).join('')}</select></div>
-      <div class="field"><label for="ca-account">Received into</label><select class="input" id="ca-account">${accountOptions('1010')}</select></div>
+      <div class="field"><label for="ca-account">Received into</label><select class="input" id="ca-account">${accountOptions('1010')}${(() => {
+        // A customer's old deposit a supplier gave back to us: on their account, no money moves.
+        const prepaid = assetAccounts().find((account) => account.code === '1200' && account.is_active);
+        return prepaid ? `<option value="${prepaid.id}" data-old-deposit>${esc(`${prepaid.code} · ${prepaid.name} (old deposit with a supplier)`)}</option>` : '';
+      })()}</select></div>
       <div class="field full"><label for="ca-ref">Reference</label><input class="input" id="ca-ref" autocomplete="off" placeholder="Optional"></div>
     </div>`,
     submitLabel: 'Record advance',

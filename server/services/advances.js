@@ -129,7 +129,11 @@ function createAdvance(db, payload, { receipt = false, shares = [] } = {}) {
     const account = db.prepare('SELECT * FROM accounts WHERE id = ?').get(Number(payload.deposit_account_id));
     if (!account) throw bad('Choose a deposit account');
     if (!account.is_active) throw bad('That deposit account is archived');
-    if (!isCashAccount(account)) throw bad('Deposit account must be an active cash or bank account');
+    // A customer's old deposit that a supplier gave back to us (held in 1200
+    // Prepayments) can go on their account as an advance: no money moves.
+    const fromPrepayment = account.code === '1200' && !receipt;
+    if (!isCashAccount(account) && !fromPrepayment) throw bad('Deposit account must be an active cash or bank account');
+    if (fromPrepayment && Number(payload.bank_charges_cents)) throw bad('No bank charges on an advance from an old deposit');
 
     const advancesAccount = systemAccount(db, ADVANCE_ACCOUNT, 'Contract Liabilities (Customer Advances)');
     // The customer's money counts in full; what the bank keeps is our cost.

@@ -75,7 +75,7 @@ export function particulars(row, kind) {
     case 'deposit': return paidLines(row, kind, 'Top-up', row.method);
     case 'supplier_payment': return paidLines(row, kind, `Paid · ${row.method}`, row.related);
     case 'deposit_return': return { top: ['Withdrawal'], sub: [row.method] };
-    case 'supplier_credit': return { top: ['Supplier credit'], sub: [row.related] };
+    case 'supplier_credit': return { top: ['Supplier credit', row.note], sub: [row.related] };
     case 'credit_refund': return { top: ['Refund received'], sub: [row.method] };
     default: return { top: [row.description], sub: [] };
   }

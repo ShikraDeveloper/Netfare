@@ -264,6 +264,8 @@ function dsrSections(db, start, end, items) {
         WHERE (a.voided_at IS NULL OR (SELECT entry_date FROM journal_entries WHERE id = a.void_entry_id) > ?)
           -- An advance made from a voided invoice's payment is money already counted on its payment's day.
           AND NOT EXISTS (SELECT 1 FROM payments k WHERE k.kept_advance_id = a.id)
+          -- An advance from an old deposit (1200) brought no money in.
+          AND (SELECT is_cash FROM accounts WHERE id = a.deposit_account_id) = 1
           AND a.advance_date >= ? AND a.advance_date <= ?
       ) WHERE amount_cents > 0
     `).all(end, end, start, end).map((row) => ({
