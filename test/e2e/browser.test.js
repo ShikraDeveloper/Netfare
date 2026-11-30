@@ -2899,6 +2899,7 @@ test('a group booking on the statement: first name +3, its passengers open under
   assert.doesNotMatch(await row.locator('.statement-line-sub').innerText(), /176-1180223402/, 'the line does not list every ticket');
   const passengers = page.locator('tr.statement-pax');
   assert.equal(await passengers.count(), 4);
+  await page.locator('[data-statement-details]').uncheck();
   assert.equal(await passengers.first().isVisible(), false, 'folded on screen');
   await row.locator('[data-statement-pax]').click();
   assert.equal(await passengers.first().isVisible(), true);
@@ -2907,6 +2908,10 @@ test('a group booking on the statement: first name +3, its passengers open under
   await page.emulateMedia({ media: 'print' });
   assert.equal(await passengers.first().isVisible(), true, 'printed even when folded');
   await page.emulateMedia({ media: 'screen' });
+  await page.locator('[data-statement-details]').check();
+  assert.equal(await passengers.first().isVisible(), true, 'Details on opens every list, as on paper');
+  await page.locator('[data-statement-details]').uncheck();
+  assert.equal(await passengers.first().isVisible(), false);
   assertNoConsoleErrors();
 });
 
@@ -2915,7 +2920,7 @@ test('the Details switch hides or shows the second line of each statement line, 
   const owing = customers.find((row) => row.outstanding_cents > 0);
   await openRoute(`/customers/${owing.id}/statement`);
   const sub = page.locator('.statement-line-sub').first();
-  await sub.waitFor();
+  await sub.waitFor({ state: 'attached' });
   await page.locator('[data-statement-details]').uncheck();
   assert.equal(await sub.isVisible(), false, 'details off: one line per document');
   await page.emulateMedia({ media: 'print' });

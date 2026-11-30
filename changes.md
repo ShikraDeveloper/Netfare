@@ -1161,6 +1161,12 @@ Verification:
   - A long name on a statement line (supplier statement, portal ledger) is cut with "…", but the list button after it stays visible. Before, "1 deposit ▸" on a visa line and "2 bills ▸" could be hidden.
 - **Checked:** `npm run check`, `npm test` 415, `npm run test:e2e` 62. The advance-fixes test now applies the credit to a bill and checks `paid` and `note_detail`. A screenshot from a copy of the real books shows SCN-2026-0003 with BILL-0099 279.97 part and BILL-0101 690.03 part, and SCN-2026-0002 with BILL-0043, 0044, 0045.
 
+### Statements: Details on opens every list under the lines
+
+- **Why:** The owner said "or ye sub details upr details button pay click ker k b anni chaiye jesay print k time atti hy".
+- **What:** On the customer and supplier statements and the portal ledger, turning **Details** on now also opens every list under a line (the bills a top-up, payment or supplier credit covered; a group's passengers; a visa's deposit), as on paper. Turning it off folds them again, and each list's own button still works. The code is `setListOpen` in `statement-lines.js`, used by both the button and the switch.
+- **Checked:** `npm run check`, `npm test` 415, `npm run test:e2e` 62. The group booking test now checks that Details on opens the passengers and off folds them. A screenshot from a copy of the real books shows SCN-2026-0003's bills and VIS-2026-0062's deposit open with Details on.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

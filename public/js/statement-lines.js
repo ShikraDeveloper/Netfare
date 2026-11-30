@@ -124,18 +124,19 @@ export function listRowsHtml(lines, index, colspan = 4) {
 
 export function bindListToggles(container) {
   container.querySelectorAll('[data-statement-pax]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true';
-      button.setAttribute('aria-expanded', String(open));
-      button.closest('tr').classList.toggle('open', open);
-      container.querySelectorAll(`[data-pax-of="${button.dataset.statementPax}"]`).forEach((line) => { line.hidden = !open; });
-    });
+    button.addEventListener('click', () => setListOpen(container, button, button.getAttribute('aria-expanded') !== 'true'));
   });
 }
 
+function setListOpen(container, button, open) {
+  button.setAttribute('aria-expanded', String(open));
+  button.closest('tr').classList.toggle('open', open);
+  container.querySelectorAll(`[data-pax-of="${button.dataset.statementPax}"]`).forEach((line) => { line.hidden = !open; });
+}
+
 // The Details switch: off, each line is just who it was for; on, the second
-// line (passport, visa type, PNR, ticket, customer) shows too, on screen and
-// on paper. The choice is remembered on this computer.
+// line (passport, visa type, PNR, ticket, customer) and the lists under the
+// lines show too, on screen and on paper. The choice is remembered on this computer.
 const DETAILS_KEY = 'netfare.statementDetails';
 
 export function detailsSwitchHtml() {
@@ -147,7 +148,11 @@ export function detailsSwitchHtml() {
 export function bindDetailsSwitch(container) {
   const box = container.querySelector('[data-statement-details]');
   if (!box) return;
-  const apply = () => container.querySelectorAll('.statement-table, .stmt-items').forEach((table) => table.classList.toggle('statement-compact', !box.checked));
+  // On, every list under a line (bills, passengers, deposits) opens too, as on paper.
+  const apply = () => {
+    container.querySelectorAll('.statement-table, .stmt-items').forEach((table) => table.classList.toggle('statement-compact', !box.checked));
+    container.querySelectorAll('[data-statement-pax]').forEach((button) => setListOpen(container, button, box.checked));
+  };
   box.addEventListener('change', () => {
     apply();
     try { localStorage.setItem(DETAILS_KEY, box.checked ? '1' : '0'); } catch { /* private window */ }
