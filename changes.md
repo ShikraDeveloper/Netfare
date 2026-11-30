@@ -1097,6 +1097,15 @@ Verification:
 - **2. Ledger check:** the Reconcile page has a 12th check, `deposits_due`: account 1160 against the deposits owed by customers (`depositTotals().owed_cents`).
 - **Checked:** `npm run check`; `npm test` 412 (new: 1,000.00 of an owed 2,040.00 sent, then refund, forfeit and use refused; ledger checks incl. 1160 match; the control-account list and counts now include `deposits_due`); `npm run test:e2e` 62 (12 checks on the dashboard).
 
+### Release 1.0.36 — `97ddb5e`, tag `v1.0.36`
+
+- **Why:** The user said "Push aur release".
+- **What's in it:** a not-received visa deposit can go to the supplier first, owed by the customer (account 1160), on submit or with Pay to supplier; refund, use and forfeit wait until it is received; a 12th ledger check for 1160.
+- **Checked:** a clean copy of main passed `npm run check` (299 files), `npm test` 412 and `npm run test:e2e` 62. GitHub run 46394330154 first failed: the Mac build never got a GitHub machine (no runner, no steps) and was cancelled after 15 minutes, while Windows built. Re-running the failed jobs (`gh run rerun --failed`) built the Mac apps and published; the smoke test passed on both builds. Assets: two Mac .dmg, the Windows .exe, latest.json (1.0.36); releases/latest is v1.0.36.
+- **Old release deleted:** v1.0.31 (tag kept); five releases remain, 1.0.32 to 1.0.36.
+- **AGENTS.md:** latest release 1.0.36, the not-released notes now say "In 1.0.36", and how to re-run a release job that got no machine.
+- **After the update in the office:** on VIS-2026-0055, Pay to supplier on SD-2026-0002 with "HolidaySpace · add to what we owe".
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

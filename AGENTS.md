@@ -117,13 +117,14 @@ Demo server for looking at screens (scratch data only):
   7. Add a `### Release X.Y.Z — <commit>, tag vX.Y.Z` entry to `changes.md`, commit and push.
 - The installed apps are unsigned (no Apple developer account). Updates arrive as a notice in the app that reads `latest.json`.
 - This Mac sometimes loses DNS for github.com for a few minutes. Retry; don't change the git setup.
+- If a release run fails because a job never got a GitHub machine (no runner, no steps, cancelled after a wait), re-run only the failed jobs: `gh run rerun <run id> --failed -R ShikraDeveloper/Netfare`.
 - Commits use the GitHub noreply email already set in this repo's git config (`git config user.email`). Don't change it; never commit with a private email.
 - If `gh` is logged out: run `~/.local/bin/gh auth login` in a terminal tab; it shows a device code, and the owner approves it in the browser.
 
 ## Where things stand (update this)
 
-- Latest release: **1.0.35** (26 Nov 2026).
-- Not released yet: a deposit "Not received yet" with "With the visa to the supplier" goes to the supplier when the visa is submitted, owed by the customer (account **1160 Deposits Due from Customers**: Dr 1160 / Cr 2600, `visa_deposits.due_entry_id`); the card shows "Due from customer" and "With supplier". The customer's payment later is Dr bank / Cr 1160 (no new supplier step). "Pay to supplier" on a due deposit does the same by hand (for deposits submitted before this, like SD-2026-0002 on VIS-2026-0055). Voiding the payment makes it owed again; voiding the send and then the deposit undoes 1160. While owed, refund, use for an invoice and forfeit are refused, and the Reconcile page checks 1160 against what is owed (12 ledger checks now).
+- Latest release: **1.0.36** (30 Nov 2026).
+- In 1.0.36: a deposit "Not received yet" with "With the visa to the supplier" goes to the supplier when the visa is submitted, owed by the customer (account **1160 Deposits Due from Customers**: Dr 1160 / Cr 2600, `visa_deposits.due_entry_id`); the card shows "Due from customer" and "With supplier". The customer's payment later is Dr bank / Cr 1160 (no new supplier step). "Pay to supplier" on a due deposit does the same by hand (for deposits submitted before this, like SD-2026-0002 on VIS-2026-0055). Voiding the payment makes it owed again; voiding the send and then the deposit undoes 1160. While owed, refund, use for an invoice and forfeit are refused, and the Reconcile page checks 1160 against what is owed (12 ledger checks now).
 - In 1.0.35: voiding a paid (direct) invoice keeps the money as the customer's advance (ADV, reference "Void of INV-…"; Dr 1100 / Cr 2400, no cash or bank move); giving it back is a refund of that advance. Admin and job-workflow voids still undo everything. The payment void dialog warns that it takes the money out of cash or bank. The DSR has its own **Voided invoices** list (Kept as advance column) and a "Voided earlier sales" line, apart from Cancellations & Refunds; the void flow label is "Voids (money given back)".
 - In 1.0.35: in the DSR, an invoice voided on a later day shows on its day and as a void line on the void day; a mistake made and voided in the same period no longer shows as money in and out; Payments lists each top-up by portal and bank charges on their own line. Check with `git status -sb` whether `main` is level with GitHub.
 - This file was written on 25 Nov 2026 and is kept current with every change.
@@ -136,7 +137,7 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
-- After the next update: on VIS-2026-0055, press "Pay to supplier" on SD-2026-0002 and choose "HolidaySpace · add to what we owe" (it was submitted before deposits could go ahead).
+- After updating to 1.0.36: on VIS-2026-0055, press "Pay to supplier" on SD-2026-0002 and choose "HolidaySpace · add to what we owe" (it was submitted before deposits could go ahead).
 - After updating, in the app: upload the logo again (Settings → Company), set company customers to "Company" with their payment days, and set the HolidaySpace credit limit if there is one.
 - Decide what to do about Sadia Sohail's duplicate invoices.
 - Decide whether the card fee of 307.26 in account 6700 is right.
