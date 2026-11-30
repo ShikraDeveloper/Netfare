@@ -257,8 +257,20 @@ function creditPortalLedger(db, portal, options = {}) {
     return a.source_id - b.source_id;
   });
 
+  // A visa deposit put on account is shown on its visa's line, as on the
+  // supplier statement (statements.js foldDeposits); the balance is the same.
+  const visaRows = new Map(movements.filter((m) => m.kind === 'bill' && m.bill?.visa && !m.bill.deposit_number).map((m) => [m.bill.visa.number, m]));
+  const shown = movements.filter((m) => {
+    const host = m.kind === 'bill' && m.bill?.deposit_number && m.bill.visa ? visaRows.get(m.bill.visa.number) : null;
+    if (!host) return true;
+    host.bill.visa_amount_cents ??= host.credit_cents;
+    host.credit_cents += m.credit_cents;
+    host.bill.folded_deposits = [...(host.bill.folded_deposits || []), { number: m.bill.deposit_number, bill: m.reference, date: m.date, amount_cents: m.credit_cents }];
+    return false;
+  });
+
   let running = 0;
-  const ledger = movements.map((movement) => {
+  const ledger = shown.map((movement) => {
     running += movement.credit_cents - movement.debit_cents;
     return { ...movement, balance_cents: running };
   });

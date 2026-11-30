@@ -445,9 +445,11 @@ test('a deposit due counts on the customer page and statement; on the supplier s
   const statement = statements.customerStatement(db, dueCustomer, { from: '2026-11-01' });
   assert.deepEqual([statement.deposits.due.length, statement.deposits.due_total_cents], [1, 204_000]);
 
-  const lines = statements.vendorStatement(db, agent, {}).transactions.filter((row) => row.kind === 'bill');
-  const visaLine = lines.find((row) => !row.deposit_number);
-  const depositLine = lines.find((row) => row.deposit_number);
-  assert.deepEqual(visaLine.visa.deposits.map((d) => [d.number, d.amount_cents, d.bill_number]), [[page.due_deposits[0].number, 204_000, depositLine.reference]]);
-  assert.deepEqual([depositLine.visa.applicant_name, depositLine.visa.number], ['Shown With Visa', v.number]);
+  const vendor = statements.vendorStatement(db, agent, {});
+  const lines = vendor.transactions.filter((row) => row.kind === 'bill');
+  assert.equal(lines.length, 1, 'one line for the applicant: no separate deposit line');
+  const [visaLine] = lines;
+  assert.deepEqual([visaLine.visa_amount_cents, visaLine.credit_cents], [100_000, 304_000], 'visa 1,000.00 + deposit 2,040.00');
+  assert.deepEqual(visaLine.folded_deposits.map((d) => [d.number, d.amount_cents]), [[page.due_deposits[0].number, 204_000]]);
+  assert.equal(vendor.closing_balance_cents, 304_000, 'the balance is unchanged');
 });

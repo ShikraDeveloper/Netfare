@@ -1122,6 +1122,16 @@ Verification:
   - Supplier statement: `billDetails` finds the visa of a deposit's own bill (named "Security deposit SD-… · applicant"), and a visa's bill lists its deposits with that supplier under the line ("on account, BILL-…", or how it was paid) (`statement-lines.js`).
 - **Checked:** `npm run check`; `npm test` 413 (new: a deposit due counts 2,040.00 on the customer page and list, total to collect 3,070.00, the statement lists it; on the supplier statement the visa line lists the deposit and its bill, and the deposit bill names the visa and applicant); `npm run test:e2e` 62. On a read-only copy of the real books (deleted after): Mohsan Ashraf shows Invoices due 1,030.00, Deposit due 2,040.00, Total to collect 3,070.00; HolidaySpace's statement lists SD-2026-0003 under BILL-2026-0099 and SD-2026-0004 under BILL-2026-0101.
 
+### Supplier statement: a deposit on its visa's line, not a separate bill line
+
+- **Why:** The owner asked why the deposit bills showed as separate lines at the bottom and wanted them only with the visa application ("why seprate bill nichay deposit walay visa application k sath hi show ho bus"). A mockup was approved ("Haan, bana do").
+- **What:**
+  - `vendorTransactions` ends with `foldDeposits` (`server/services/statements.js`): a deposit's own bill (on account) is folded into its visa's bill line: the line's credit is visa + deposit, with `visa_amount_cents` and `folded_deposits` (number, bill, date, amount). A deposit whose visa line is not on the statement stays its own line.
+  - The credit portal ledger (`server/services/portals/ledger.js`) folds the same way, so HolidaySpace's page reads like its statement.
+  - Lines (`statement-lines.js`): under the visa, "Visa 1,000.00" and "+ Security deposit SD-… · 2,040.00 · date"; deposits paid another way still list as before.
+  - The closing balance and ageing are unchanged; the running balance shows the deposit on the visa's date (accepted with the mockup).
+- **Checked:** `npm run check`; `npm test` 413 (the supplier-statement test now expects one line of 3,040.00 = 1,000.00 + 2,040.00, the deposit folded, closing unchanged); `npm run test:e2e` 62. HolidaySpace's statement printed from a fresh read-only copy (deleted after): BILL-2026-0099 and BILL-2026-0101 at 3,040.00 each with the deposit under them, no BILL-2026-0100 / 0102 lines, closing 4,389.97 as before.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

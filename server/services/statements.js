@@ -383,7 +383,7 @@ function vendorTransactions(db, vendorId) {
       .flatMap((portal) => [...topupUses(db, portal.id)]));
     return paidByTopup;
   };
-  return db.prepare(`
+  const rows = db.prepare(`
     SELECT 'bill' AS kind, b.id, b.number AS reference, b.bill_date AS date,
            b.due_date, b.total_cents AS amount_cents, b.status,
            '' AS method, '' AS related, b.created_at AS created_at
@@ -494,6 +494,24 @@ function vendorTransactions(db, vendorId) {
       debit_cents: 0,
       credit_cents: row.amount_cents,
     };
+  });
+  return foldDeposits(rows);
+}
+
+// A visa deposit put on the supplier's account is its own bill, but the
+// statement shows it on its visa's line (visa + deposit), as the supplier
+// sees one applicant. The closing balance is the same; the deposit's own
+// date stays in its detail. A deposit whose visa line is not here stays a line.
+function foldDeposits(rows) {
+  const visaLines = new Map(rows.filter((row) => row.kind === 'bill' && !row.deposit_number && row.visa).map((row) => [row.visa.number, row]));
+  return rows.filter((row) => {
+    const host = row.kind === 'bill' && row.deposit_number && row.visa ? visaLines.get(row.visa.number) : null;
+    if (!host) return true;
+    host.visa_amount_cents ??= host.credit_cents;
+    host.credit_cents += row.credit_cents;
+    host.amount_cents += row.amount_cents;
+    host.folded_deposits = [...(host.folded_deposits || []), { number: row.deposit_number, bill: row.reference, date: row.date, amount_cents: row.credit_cents }];
+    return false;
   });
 }
 

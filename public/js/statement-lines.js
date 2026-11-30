@@ -21,16 +21,20 @@ export function particulars(row, kind) {
     if (row.deposit_number) {
       return { top: [`Security deposit ${row.deposit_number}`, visa.applicant_name], sub: [visa.number, customer, ref] };
     }
-    const deposits = visa.deposits || [];
+    // Deposit bills folded into this line (visa + deposit), or deposits paid another way.
+    const folded = row.folded_deposits || [];
+    const other = (visa.deposits || []).filter((d) => !folded.some((f) => f.number === d.number));
+    const list = [
+      ...(folded.length ? [{ text: 'Visa', detail: fmtMoney(row.visa_amount_cents) }] : []),
+      ...folded.map((d) => ({ text: `+ Security deposit ${d.number}`, detail: `${fmtMoney(d.amount_cents)} · ${fmtDate(d.date, { short: true })}` })),
+      ...other.map((d) => ({ text: `Security deposit ${d.number}`, detail: `${fmtMoney(d.amount_cents)} · ${d.bill_number ? `on account, ${d.bill_number}` : d.method || 'paid'}` })),
+    ];
     return {
       top: [visa.applicant_name, visa.nationality],
       sub: [kind === 'vendor' ? visa.passport : visa.passport_masked, titleCase(visa.visa_type),
         Number(visa.duration_days) > 0 ? `${visa.duration_days} days` : '', customer, ref],
-      list: deposits.map((d) => ({
-        text: `Security deposit ${d.number}`,
-        detail: `${fmtMoney(d.amount_cents)} · ${d.bill_number ? `on account, ${d.bill_number}` : d.method || 'paid'}`,
-      })),
-      listLabel: deposits.length === 1 ? '1 deposit' : `${deposits.length} deposits`,
+      list,
+      listLabel: folded.length + other.length === 1 ? '1 deposit' : `${folded.length + other.length} deposits`,
     };
   }
   if (booking) {
