@@ -1544,7 +1544,10 @@ html:not(.show-accounting) .acct-col { display: none; }
 /* One row per document: who it was for on top, passport or PNR below. */
 .statement-line-cell { overflow: hidden; }
 .statement-line, .statement-line-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.statement-line { font-weight: 600; }
+.statement-line { font-weight: 600; display: flex; }
+/* A long name is cut, never the list button after it. */
+.statement-line > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.statement-line > .statement-pax-toggle { flex: none; }
 .statement-line-sub { font-size: 11.5px; color: var(--muted); }
 /* Details off: only the first line of each document (screen and print). */
 .statement-compact .statement-line-sub { display: none; }

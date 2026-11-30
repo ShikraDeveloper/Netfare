@@ -93,11 +93,24 @@ function billDetails(db, billId) {
 
 // The bills one Pay supplier transfer paid, each with its share.
 function supplierPaymentShares(db, supplierPaymentId) {
-  return db.prepare(`
+  return billShares(db, db.prepare(`
     SELECT b.id AS bill_id, b.number, b.total_cents, bp.amount_cents
     FROM bill_payments bp JOIN bills b ON b.id = bp.bill_id
     WHERE bp.supplier_payment_id = ? AND bp.status = 'posted' ORDER BY bp.id
-  `).all(supplierPaymentId).map((share) => ({
+  `).all(supplierPaymentId));
+}
+
+// The bills a supplier credit was used on (an undone use is deleted).
+function supplierCreditShares(db, creditId) {
+  return billShares(db, db.prepare(`
+    SELECT b.id AS bill_id, b.number, b.total_cents, sca.amount_cents
+    FROM supplier_credit_applications sca JOIN bills b ON b.id = sca.bill_id
+    WHERE sca.credit_note_id = ? ORDER BY sca.id
+  `).all(creditId));
+}
+
+function billShares(db, shares) {
+  return shares.map((share) => ({
     kind: 'bill', bill_id: share.bill_id, number: share.number, amount_cents: share.amount_cents,
     part: share.amount_cents < share.total_cents, bill: billDetails(db, share.bill_id),
   }));
@@ -473,11 +486,14 @@ function vendorTransactions(db, vendorId) {
       };
     }
     if (row.kind === 'supplier_credit') {
-      // What the credit was for, from its note's first line (an applicant, an old deposit).
-      const note = String(db.prepare('SELECT notes FROM supplier_credit_notes WHERE id = ?').get(row.id)?.notes || '').split('\n')[0].trim();
+      // What the credit was for, from its note: the first line on the line, the rest under it.
+      const [note = '', ...more] = String(db.prepare('SELECT notes FROM supplier_credit_notes WHERE id = ?').get(row.id)?.notes || '')
+        .split('\n').map((line) => line.trim().replace(/,$/, '')).filter(Boolean);
       return {
         ...row,
         note,
+        note_detail: more.join(' · '),
+        paid: supplierCreditShares(db, row.id),
         description: `Supplier credit ${row.reference}${row.related ? ` · ${row.related}` : ''}`,
         debit_cents: row.amount_cents,
         credit_cents: 0,

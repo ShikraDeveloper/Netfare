@@ -159,11 +159,18 @@ test("a customer's old deposit given back by a supplier goes on their account fr
 test("a supplier credit's note shows on the supplier statement", () => {
   const supplierCredits = require('../server/services/supplier-credits');
   const vendor = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Old Deposit Supplier')").run().lastInsertRowid);
-  supplierCredits.createSupplierCredit(db, {
+  const credit = supplierCredits.createSupplierCredit(db, {
     vendor_id: vendor, credit_date: '2026-11-28', amount_cents: 97_000,
     items: [{ description: 'Supplier credit', account_id: account('1200').id, amount_cents: 97_000 }],
-    notes: 'mateen begum aziz hussain ahmed\nIndia, U7337816',
+    notes: 'mateen begum aziz hussain ahmed\nIndia, U7337816,\n\nREFUNDED',
   });
+  const bill = require('../server/services/bills').createBill(db, {
+    vendor_id: vendor, bill_date: '2026-11-28', due_date: '2026-11-28', status: 'received',
+    items: [{ description: 'Visa', quantity: 1, unit_price_cents: 100_000, account_id: account('5120').id }],
+  });
+  supplierCredits.applySupplierCredit(db, credit.id, { bill_id: bill.id, amount_cents: 97_000, applied_date: '2026-11-28' });
   const line = statements.vendorStatement(db, vendor, {}).transactions.find((row) => row.kind === 'supplier_credit');
   assert.equal(line.note, 'mateen begum aziz hussain ahmed');
+  assert.equal(line.note_detail, 'India, U7337816 · REFUNDED');
+  assert.deepEqual(line.paid.map((use) => [use.number, use.amount_cents, use.part]), [[bill.number, 97_000, true]], 'the bill it was adjusted on');
 });

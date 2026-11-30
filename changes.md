@@ -1151,6 +1151,16 @@ Verification:
 - **AGENTS.md:** latest release 1.0.37; the not-released notes now say "In 1.0.37".
 - **After the update in the office:** mateen begum: Record advance 970.00 into 1200 on her customer, then Refund advance when paid. Sumaia salem: the November refund journal (Dr 3900 / Cr bank or cash 970.00).
 
+### Supplier statement: the bills a supplier credit was used on, and its full note
+
+- **Why:** The owner said "credit debit side khali nazar a rahi or us k nichay anna chaiye na k kon kon se bill adjusted hoy or jesay tumne fix kiya creidt note ki detail vo b nai hy" (about SCN-2026-0003, the last lines of the HolidaySpace statement).
+- **What:**
+  - A supplier credit line on the supplier statement now lists the bills it was used on, the same way a top-up does: a "2 bills ▸" button on screen (always shown in print), one row per bill with the amount and "part", and "Adjusted BILL-…" on the second line.
+  - The second line also shows the rest of the credit's note (for example "India, U7337816 · REFUNDED"). The first line of the note stays on the main line.
+  - `vendorStatement` gives the credit's `paid` (from `supplier_credit_applications`, shared with Pay supplier through `billShares`) and `note_detail`.
+  - A long name on a statement line (supplier statement, portal ledger) is cut with "…", but the list button after it stays visible. Before, "1 deposit ▸" on a visa line and "2 bills ▸" could be hidden.
+- **Checked:** `npm run check`, `npm test` 415, `npm run test:e2e` 62. The advance-fixes test now applies the credit to a bill and checks `paid` and `note_detail`. A screenshot from a copy of the real books shows SCN-2026-0003 with BILL-0099 279.97 part and BILL-0101 690.03 part, and SCN-2026-0002 with BILL-0043, 0044, 0045.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

@@ -230,7 +230,7 @@ export async function render(container, { params = [], query = new URLSearchPara
                   <td class="nowrap">${esc(fmtDate(row.date, { short: true }))}</td>
                   <td class="nowrap"><span class="statement-ref">${esc(row.reference)}</span></td>
                   <td class="statement-line-cell" title="${esc([topText, subText].filter(Boolean).join(' · '))}">
-                    <div class="statement-line">${esc(topText)}${listToggleHtml(lines, index)}</div>
+                    <div class="statement-line"><span>${esc(topText)}</span>${listToggleHtml(lines, index)}</div>
                     ${subText ? `<div class="statement-line-sub">${esc(subText)}</div>` : ''}
                   </td>
                   <td class="num">${row.debit_cents ? fmtMoney(row.debit_cents) : ''}</td>

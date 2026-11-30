@@ -234,7 +234,7 @@ export async function render(container, { params, query } = {}) {
           <td class="nowrap">${esc(fmtDate(row.date, { short: true }))}</td>
           <td class="ref">${esc(row.ref || '—')}</td>
           <td class="statement-line-cell">
-            <div class="statement-line">${esc(lines.top.filter(Boolean).join(' · '))}${listToggleHtml(lines, index)}</div>
+            <div class="statement-line"><span>${esc(lines.top.filter(Boolean).join(' · '))}</span>${listToggleHtml(lines, index)}</div>
             ${sub ? `<div class="statement-line-sub">${esc(sub)}</div>` : ''}
           </td>
           <td class="num">${row.inCents ? fmtMoney(row.inCents) : ''}</td>

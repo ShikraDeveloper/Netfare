@@ -75,7 +75,7 @@ export function particulars(row, kind) {
     case 'deposit': return paidLines(row, kind, 'Top-up', row.method);
     case 'supplier_payment': return paidLines(row, kind, `Paid · ${row.method}`, row.related);
     case 'deposit_return': return { top: ['Withdrawal'], sub: [row.method] };
-    case 'supplier_credit': return { top: ['Supplier credit', row.note], sub: [row.related] };
+    case 'supplier_credit': return { ...paidLines(row, kind, 'Supplier credit', row.note_detail || row.related, 'Adjusted'), top: ['Supplier credit', row.note] };
     case 'credit_refund': return { top: ['Refund received'], sub: [row.method] };
     default: return { top: [row.description], sub: [] };
   }
@@ -84,7 +84,7 @@ export function particulars(row, kind) {
 // A top-up or one payment for several bills, with the bills it paid (and,
 // for a top-up, any withdrawal or visa deposit) listed under it, as a
 // receipt lists the invoices it paid.
-function paidLines(row, kind, title, first) {
+function paidLines(row, kind, title, first, verb = 'Paid') {
   const paid = row.paid || [];
   const bills = [...new Set(paid.filter((use) => use.kind === 'bill').map((use) => use.number))];
   const list = paid.map((use) => {
@@ -99,7 +99,7 @@ function paidLines(row, kind, title, first) {
   });
   return {
     top: [title],
-    sub: [first, bills.length ? `Paid ${documentList(bills)}` : ''],
+    sub: [first, bills.length ? `${verb} ${documentList(bills)}` : ''],
     list,
     listLabel: bills.length === paid.length ? `${bills.length} ${bills.length === 1 ? 'bill' : 'bills'}` : `Paid for ${paid.length}`,
   };
