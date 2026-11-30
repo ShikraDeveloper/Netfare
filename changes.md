@@ -1142,6 +1142,15 @@ Verification:
 - **For the owner (AGENTS.md):** sumaia salem: a journal on the November refund date, Dr 3900 / Cr bank or cash 970.00. Mateen begum: Record advance 970.00 into 1200 on her customer, then Refund advance when paid.
 - **Checked:** `npm run check`; `npm test` 415 (new: an advance from 1200 moves 1200 and 2400 only, is not money received in the DSR, a revenue account is refused, its refund pays from the bank, advances and trial balance checks match; a supplier credit's note shows on the statement line); `npm run test:e2e` 62.
 
+### Release 1.0.37 — `ba3d82f`, tag `v1.0.37`
+
+- **Why:** The user said "ok push and release".
+- **What's in it:** deposits due on the customer (cards, list column, statement); a deposit on its visa's line on supplier statements and the credit portal ledger; supplier credit notes on statements; Record advance from an old deposit (1200 Prepayments); the dashboard's Portal wallets showing prepaid wallets only.
+- **Checked:** a clean copy of main passed `npm run check` (299 files), `npm test` 415 and `npm run test:e2e` 62. GitHub run 46414031308 (2m24s) succeeded; the smoke test passed on both builds. Assets: two Mac .dmg, the Windows .exe, latest.json (1.0.37); releases/latest is v1.0.37.
+- **Old release deleted:** v1.0.32 (tag kept); five releases remain, 1.0.33 to 1.0.37.
+- **AGENTS.md:** latest release 1.0.37; the not-released notes now say "In 1.0.37".
+- **After the update in the office:** mateen begum: Record advance 970.00 into 1200 on her customer, then Refund advance when paid. Sumaia salem: the November refund journal (Dr 3900 / Cr bank or cash 970.00).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
