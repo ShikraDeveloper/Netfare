@@ -11,6 +11,7 @@ module.exports = [
   ['1400', 'Advances to Suppliers', 'asset', 'current_asset', 'debit', 0, 0],
   ['1450', 'Supplier Credits', 'asset', 'current_asset', 'debit', 0, 1],
   ['1460', 'Refundable Deposits Paid', 'asset', 'current_asset', 'debit', 0, 1],
+  ['1160', 'Deposits Due from Customers', 'asset', 'current_asset', 'debit', 0, 1],
   ['1500', 'Equipment', 'asset', 'fixed_asset', 'debit', 0, 0],
   ['2000', 'Trade Payables', 'liability', 'payable', 'credit', 0, 1],
   ['2100', 'Credit Card', 'liability', 'current_liability', 'credit', 0, 0],

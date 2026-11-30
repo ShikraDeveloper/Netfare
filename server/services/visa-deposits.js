@@ -47,7 +47,9 @@ function position(deposit, events) {
   const active = events.filter((event) => !event.voided_at);
   const total = (type, pick = (event) => event.amount_cents) => active
     .filter((event) => event.event_type === type).reduce((sum, event) => sum + pick(event), 0);
-  const collected = total('collect');
+  // Owed by the customer (sent ahead to the supplier): held for them already.
+  const owed = deposit.due_entry_id && deposit.is_due && !deposit.voided_at ? deposit.amount_cents : 0;
+  const collected = total('collect') + owed;
   const toSupplier = total('to_supplier');
   const returned = total('supplier_return');
   const deductions = total('supplier_return', (event) => event.deduction_cents);
@@ -58,6 +60,7 @@ function position(deposit, events) {
   const held = collected - refunded - applied - forfeitedAgency - forfeitedSupplier - deductions;
   const withSupplier = toSupplier - returned - forfeitedSupplier;
   return {
+    owed_cents: owed,
     collected_cents: collected,
     to_supplier_cents: toSupplier,
     supplier_returned_cents: returned - deductions,
@@ -231,7 +234,31 @@ function receiveDeposit(db, id, payload = {}) {
     }
     const date = notFuture(eventDate(deposit, payload.event_date, 'Date received'), 'Date received');
     const account = cashAccount(db, payload.account_id, 'account the deposit was received into');
-    postCollect(db, deposit, visa, date, account, payload);
+    if (deposit.due_entry_id) {
+      const sentOn = db.prepare('SELECT entry_date FROM journal_entries WHERE id = ?').get(deposit.due_entry_id).entry_date;
+      if (date < sentOn) throw bad(`Date received cannot be before ${sentOn}, when deposit ${deposit.number} went to the supplier`);
+      // Already held for the customer (and maybe with the supplier): the money
+      // clears what they owe, Dr bank / Cr 1160, as the deposit's "collect" step.
+      const owedAccount = systemAccount(db, SYSTEM_CODES.DEPOSITS_DUE, 'Deposits Due from Customers');
+      const entryId = postEntry(db, {
+        entry_date: date,
+        memo: `Visa security deposit ${deposit.number} received — ${visa.number}${visa.applicant_name ? ` (${visa.applicant_name})` : ''}`,
+        reference: deposit.number,
+        source_type: 'deposit_collect',
+        source_id: deposit.id,
+        lines: [
+          { account_id: account.id, debit_cents: deposit.amount_cents, credit_cents: 0, description: `Deposit ${deposit.number}` },
+          { account_id: owedAccount.id, debit_cents: 0, credit_cents: deposit.amount_cents, description: `Deposit ${deposit.number} paid by the customer` },
+        ],
+      });
+      insertEvent(db, deposit.id, {
+        event_type: 'collect', event_date: date, amount_cents: deposit.amount_cents, account_id: account.id,
+        method: optionalStr(payload.method, 'Method', 100) || 'Cash',
+        reference: optionalStr(payload.reference, 'Reference', 200), journal_entry_id: entryId,
+      });
+    } else {
+      postCollect(db, deposit, visa, date, account, payload);
+    }
     db.prepare('UPDATE visa_deposits SET is_due = 0 WHERE id = ?').run(deposit.id);
     // Received after the visa went in: it follows the visa to the supplier now.
     if (visa.status !== 'draft') sendWithVisa(db, visa.id, [], date);
@@ -260,7 +287,14 @@ function walletFor(db, portalId, vendorId, date, amount) {
 
 function payToSupplier(db, id, payload = {}) {
   return db.transaction(() => {
-    const deposit = loadOpen(db, id);
+    let deposit = loadOpen(db, id);
+    // Not received yet but going to the supplier now: the customer owes it.
+    if (deposit.is_due && !deposit.due_entry_id) {
+      const visa = db.prepare('SELECT status FROM visa_applications WHERE id = ?').get(deposit.visa_id);
+      if (['cancelled', 'rejected'].includes(visa.status)) throw bad(`The visa is ${visa.status}: drop deposit ${deposit.number} instead`);
+      oweDeposit(db, deposit, eventDate(deposit, payload.event_date, 'Payment date'));
+      deposit = loadOpen(db, id);
+    }
     const amount = payload.amount_cents == null ? deposit.in_hand_cents : cents(payload.amount_cents, 'Amount', { min: 1 });
     if (amount <= 0 || amount > deposit.in_hand_cents) {
       throw bad(`Only ${(deposit.in_hand_cents / 100).toFixed(2)} of this deposit is in hand to pass to a supplier`);
@@ -326,7 +360,8 @@ function undoReceivedWith(db, receiptNumber, remarks) {
   `).all(receiptNumber);
   for (const row of rows) {
     const deposit = getDeposit(db, row.deposit_id);
-    if (deposit.events.filter((event) => !event.voided_at).length > 1) {
+    // Only steps after this receipt stop it (one sent ahead to the supplier came before).
+    if (deposit.events.some((event) => !event.voided_at && event.id > row.id)) {
       throw bad(`Deposit ${deposit.number} was received with ${receiptNumber} and has later steps. Void them on the visa first.`);
     }
     const voidEntryId = reverseEntry(db, row.journal_entry_id, {
@@ -340,13 +375,32 @@ function undoReceivedWith(db, receiptNumber, remarks) {
 // Deposits marked "with the visa to the supplier" go to the supplier of the
 // visa's bill: onto a credit account, or from a prepaid wallet with enough in
 // it. Anything that cannot go stays with us, with a warning to pay it from the card.
+function oweDeposit(db, deposit, date) {
+  const owedAccount = systemAccount(db, SYSTEM_CODES.DEPOSITS_DUE, 'Deposits Due from Customers');
+  const { held } = accounts(db);
+  const entryId = postEntry(db, {
+    entry_date: date,
+    memo: `Visa security deposit ${deposit.number} due from ${deposit.customer_name} — ${deposit.visa_number}`,
+    reference: deposit.number,
+    source_type: 'deposit_due',
+    source_id: deposit.id,
+    lines: [
+      { account_id: owedAccount.id, debit_cents: deposit.amount_cents, credit_cents: 0, description: `Deposit ${deposit.number} due from the customer` },
+      { account_id: held.id, debit_cents: 0, credit_cents: deposit.amount_cents, description: `Deposit ${deposit.number} held` },
+    ],
+  });
+  db.prepare('UPDATE visa_deposits SET due_entry_id = ? WHERE id = ?').run(entryId, deposit.id);
+}
+
 function sendWithVisa(db, visaId, warnings = [], date = todayISO()) {
   const rows = db.prepare(`
-    SELECT id FROM visa_deposits WHERE visa_id = ? AND send_with_visa = 1 AND is_due = 0 AND voided_at IS NULL
+    SELECT id FROM visa_deposits WHERE visa_id = ? AND send_with_visa = 1 AND voided_at IS NULL
   `).all(visaId);
   for (const { id } of rows) {
     const deposit = getDeposit(db, id);
-    if (deposit.in_hand_cents <= 0) continue;
+    // Not received yet: it goes ahead, owed by the customer (Dr 1160 / Cr 2600).
+    const owe = deposit.is_due && !deposit.due_entry_id;
+    if (!owe && deposit.in_hand_cents <= 0) continue;
     const bill = db.prepare("SELECT vendor_id FROM bills WHERE visa_id = ? AND status = 'received' ORDER BY id LIMIT 1").get(visaId);
     const portal = bill && db.prepare(`
       SELECT * FROM supplier_portals WHERE vendor_id = ? AND is_active = 1 ORDER BY settlement = 'credit' DESC, id LIMIT 1
@@ -355,9 +409,12 @@ function sendWithVisa(db, visaId, warnings = [], date = todayISO()) {
     if (!portal) { stays(bill ? 'the supplier has no portal account' : 'the visa has no supplier bill'); continue; }
     const when = date < deposit.deposit_date ? deposit.deposit_date : date;
     try {
-      payToSupplier(db, id, portal.settlement === 'credit'
-        ? { vendor_id: portal.vendor_id, on_account: true, event_date: when }
-        : { portal_id: portal.id, event_date: when });
+      db.transaction(() => {
+        if (owe) oweDeposit(db, deposit, when);
+        payToSupplier(db, id, portal.settlement === 'credit'
+          ? { vendor_id: portal.vendor_id, on_account: true, event_date: when }
+          : { portal_id: portal.id, event_date: when });
+      })();
     } catch (error) {
       if (error.status !== 400) throw error;
       stays(error.message.replace(/\.$/, ''));
@@ -563,7 +620,10 @@ function voidLastEvent(db, id, payload = {}) {
     if (!remarks) throw bad('Enter the reason for the void');
     const last = deposit.events.filter((event) => !event.voided_at).at(-1);
     if (!last && deposit.is_due) {
-      // Not received yet: nothing was posted, so the deposit is simply dropped.
+      // Not received yet: only what the customer owed was posted, if anything.
+      if (deposit.due_entry_id) {
+        reverseEntry(db, deposit.due_entry_id, { entry_date: todayISO(), memo: audit.withRemarks(`Void deposit ${deposit.number} due from the customer`, remarks), source_type: 'void' });
+      }
       db.prepare("UPDATE visa_deposits SET voided_at = datetime('now') WHERE id = ?").run(deposit.id);
       audit.record(db, { entity_type: 'visa_deposit', entity_id: deposit.id, entity_number: deposit.number, action: 'void', remarks, amount_cents: deposit.amount_cents });
       return getDeposit(db, deposit.id);
@@ -595,7 +655,10 @@ function voidLastEvent(db, id, payload = {}) {
         db.prepare("UPDATE refunds SET status = 'void', void_entry_id = ? WHERE id = ?").run(voidEntryId, last.refund_id);
       }
     }
-    if (last.event_type === 'collect') {
+    if (last.event_type === 'collect' && deposit.due_entry_id) {
+      // The customer's payment of an owed deposit undone: owed again.
+      db.prepare('UPDATE visa_deposits SET is_due = 1 WHERE id = ?').run(deposit.id);
+    } else if (last.event_type === 'collect') {
       db.prepare("UPDATE visa_deposits SET voided_at = datetime('now') WHERE id = ?").run(deposit.id);
     }
     if (last.portal_id) assertWalletNotLower(db, last.portal_id, before);

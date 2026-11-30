@@ -292,7 +292,6 @@ test('a deposit not received yet waits as due, then is received with the invoice
   });
   const [due] = applications[0].deposits;
   assert.deepEqual([due.status, due.held_cents, due.events.length], ['due', 0, 0], 'no money, no entry');
-  assertBadRequest(() => deposits.payToSupplier(db, due.id, { vendor_id: vendorId, on_account: true }), /in hand/);
   assertChecksMatch();
 
   const submitted = db.prepare('SELECT * FROM invoices WHERE id = ?').get(visaService.submitVisa(db, applications[0].id).invoice_id);
@@ -348,12 +347,25 @@ test('"with the visa to the supplier": sent on submit onto a credit account, or 
   assert.ok(result.warnings.some((w) => /stays with you: the supplier has no portal account/.test(w)));
   assert.equal(deposits.getDeposit(db, noPortal.deposits[0].id).in_hand_cents, 204_000);
 
-  // Not received yet: it goes once the customer pays, as the visa is already in.
+  // Not received yet: it goes ahead on submit, owed by the customer (Dr 1160 / Cr 2600),
+  // and their payment later clears what they owe, with nothing new to the supplier.
   const due = group('Due Then Sent', creditVendor, { not_received: true });
+  const bankAtSubmit = balance('1010');
   visaService.submitVisa(db, due.id);
-  assert.equal(deposits.getDeposit(db, due.deposits[0].id).status, 'due');
-  const later = deposits.receiveDeposit(db, due.deposits[0].id, { account_id: bank(), method: 'Bank transfer', event_date: '2026-11-26' });
-  assert.equal(later.with_supplier_cents, 204_000);
+  const ahead = deposits.getDeposit(db, due.deposits[0].id);
+  assert.deepEqual([ahead.status, ahead.owed_cents, ahead.with_supplier_cents, ahead.in_hand_cents], ['due', 204_000, 204_000, 0]);
+  assert.deepEqual([balance('1160'), balance('1010')], [204_000, bankAtSubmit], 'owed by the customer; no bank money');
+  assertChecksMatch();
+  const later = deposits.receiveDeposit(db, due.deposits[0].id, { account_id: bank(), method: 'Bank transfer', event_date: require('../server/util').todayISO() });
+  assert.deepEqual([later.status, later.owed_cents, later.with_supplier_cents, later.held_cents], ['with_supplier', 0, 204_000, 204_000]);
+  assert.deepEqual([balance('1160'), balance('1010')], [0, bankAtSubmit + 204_000]);
+  assert.equal(later.events.filter((e) => e.event_type === 'to_supplier' && !e.voided_at).length, 1, 'sent once');
+  assertChecksMatch();
+  // Undo the customer's payment: owed again; then undo the send and drop it: everything back to zero.
+  assert.equal(deposits.voidLastEvent(db, due.deposits[0].id, { remarks: 'Bounced' }).status, 'due');
+  deposits.voidLastEvent(db, due.deposits[0].id, { remarks: 'Wrong' });
+  assert.equal(deposits.voidLastEvent(db, due.deposits[0].id, { remarks: 'Not needed' }).status, 'void');
+  assert.equal(balance('1160'), 0);
   assertChecksMatch();
 });
 
@@ -381,4 +393,17 @@ test('voiding the receipt puts its deposit back to due; a due deposit of a rejec
   assertBadRequest(() => deposits.receiveDeposit(db, rejected.deposits[0].id, { account_id: bank() }), /rejected: drop deposit/);
   assert.ok(!deposits.listDeposits(db, { customer_id: customerId, status: 'due' }).some((d) => d.id === rejected.deposits[0].id), 'not offered in Receive payment');
   assert.ok(deposits.listDeposits(db, { customer_id: customerId, status: 'due' }).some((d) => d.id === v.deposits[0].id));
+});
+
+test('Pay to supplier on a deposit not received yet sends it ahead, owed by the customer', () => {
+  const v = visaService.createVisaGroup(db, {
+    customer_id: customerId, application_date: '2026-11-26', destination_country: 'UAE', deposit: { not_received: true },
+    applicants: [{ applicant_name: 'Sent By Hand', deposit_cents: 50_000, sale_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 20_000, account_id: account('4320').id }] }],
+  }).applications[0];
+  visaService.submitVisa(db, v.id);
+  const before = deposits.getDeposit(db, v.deposits[0].id);
+  assert.deepEqual([before.status, before.owed_cents], ['due', 0], 'nothing marked to go with the visa');
+  const sent = deposits.payToSupplier(db, before.id, { vendor_id: vendorId, on_account: true });
+  assert.deepEqual([sent.status, sent.owed_cents, sent.with_supplier_cents], ['due', 50_000, 50_000]);
+  assertChecksMatch();
 });

@@ -90,22 +90,23 @@ function depositHtml(deposit) {
   const open = !deposit.voided_at;
   const buttons = open ? [
     deposit.is_due ? `<button class="btn btn-primary btn-sm" data-deposit-action="receive" data-id="${deposit.id}">Receive ${fmtMoney(deposit.amount_cents)}</button>` : '',
-    deposit.in_hand_cents > 0 ? `<button class="btn btn-secondary btn-sm" data-deposit-action="to-supplier" data-id="${deposit.id}">Pay to supplier</button>` : '',
-    deposit.with_supplier_cents > 0 ? `<button class="btn btn-secondary btn-sm" data-deposit-action="supplier-return" data-id="${deposit.id}">Supplier returned</button>` : '',
+    deposit.in_hand_cents > 0 || (deposit.is_due && !deposit.owed_cents) ? `<button class="btn btn-secondary btn-sm" data-deposit-action="to-supplier" data-id="${deposit.id}">Pay to supplier</button>` : '',
+    deposit.with_supplier_cents > 0 && !deposit.is_due ? `<button class="btn btn-secondary btn-sm" data-deposit-action="supplier-return" data-id="${deposit.id}">Supplier returned</button>` : '',
     deposit.in_hand_cents > 0 ? `<button class="btn btn-primary btn-sm" data-deposit-action="refund" data-id="${deposit.id}">Refund</button>` : '',
     deposit.in_hand_cents > 0 ? `<button class="btn btn-secondary btn-sm" data-deposit-action="apply" data-id="${deposit.id}">Use for invoice</button>` : '',
-    deposit.held_cents > 0 ? `<button class="btn btn-danger-ghost btn-sm" data-deposit-action="forfeit" data-id="${deposit.id}">Forfeit</button>` : '',
+    deposit.held_cents > 0 && !deposit.is_due ? `<button class="btn btn-danger-ghost btn-sm" data-deposit-action="forfeit" data-id="${deposit.id}">Forfeit</button>` : '',
     `<button class="icon-btn danger" data-deposit-action="void-last" data-id="${deposit.id}" title="Void the latest step" aria-label="Void the latest step on ${esc(deposit.number)}">${icon('trash', 15)}</button>`,
   ].join('') : '';
   return `
     <div class="deposit-item" data-deposit="${deposit.id}">
       <div class="deposit-head">
-        <div><strong>${esc(deposit.number)}</strong> <span class="badge badge-deposit-${esc(deposit.status)}">${esc(STATUS_TEXT[deposit.status] || deposit.status)}</span>
-          <div class="cell-sub">${deposit.is_due ? `${esc(fmtMoney(deposit.amount_cents))} not received yet` : `Received ${esc(fmtDate(deposit.deposit_date))}`}</div></div>
+        <div><strong>${esc(deposit.number)}</strong> <span class="badge badge-deposit-${esc(deposit.status)}">${esc(deposit.owed_cents ? 'Due from customer' : STATUS_TEXT[deposit.status] || deposit.status)}</span>
+          ${deposit.is_due && deposit.with_supplier_cents > 0 ? '<span class="badge badge-deposit-with_supplier">With supplier</span>' : ''}
+          <div class="cell-sub">${deposit.is_due ? `${esc(fmtMoney(deposit.amount_cents))} ${deposit.owed_cents ? 'owed by the customer' : 'not received yet'}` : `Received ${esc(fmtDate(deposit.deposit_date))}`}</div></div>
         <div class="deposit-held"><span>Still held</span><strong>${fmtMoney(deposit.held_cents)}</strong></div>
       </div>
       <dl class="deposit-figures">
-        <div><dt>Received</dt><dd>${fmtMoney(deposit.collected_cents)}</dd></div>
+        <div><dt>Received</dt><dd>${fmtMoney(deposit.collected_cents - (deposit.owed_cents || 0))}</dd></div>
         <div><dt>With supplier</dt><dd>${fmtMoney(deposit.with_supplier_cents)}</dd></div>
         <div><dt>Refunded</dt><dd>${fmtMoney(deposit.refunded_cents)}</dd></div>
         <div><dt>Used for invoices</dt><dd>${fmtMoney(deposit.applied_cents)}</dd></div>
@@ -199,7 +200,9 @@ export function bindDepositCard(container, visa, refresh) {
         openModal({
           title: `Pay ${deposit.number} to the supplier`,
           body: `<div class="form-grid">
-            ${amountField('dep-amount', 'Amount', deposit.in_hand_cents, `In hand ${fmtMoney(deposit.in_hand_cents)}`)}
+            ${deposit.is_due && !deposit.owed_cents
+    ? amountField('dep-amount', 'Amount', deposit.amount_cents, 'Owed by the customer until they pay')
+    : amountField('dep-amount', 'Amount', deposit.in_hand_cents, `In hand ${fmtMoney(deposit.in_hand_cents)}`)}
             ${dateField('dep-date', 'Date paid')}
             <div class="field full"><label for="dep-paid-from">Paid from</label>${paidFromSelect('dep-paid-from', wallets, creditors)}
 </div>

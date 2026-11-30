@@ -215,6 +215,8 @@ ensureColumn('visa_deposits', 'is_due', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('visa_deposits', 'send_with_visa', 'INTEGER NOT NULL DEFAULT 0');
 // A payment on an invoice voided later whose money stayed with us as this advance.
 ensureColumn('payments', 'kept_advance_id', 'INTEGER REFERENCES customer_advances(id)');
+// A due deposit sent to the supplier before the customer paid: Dr 1160 / Cr 2600.
+ensureColumn('visa_deposits', 'due_entry_id', 'INTEGER REFERENCES journal_entries(id)');
 ensureColumn('settings', 'next_card_settlement_number', 'INTEGER NOT NULL DEFAULT 1');
 // A gateway's payment link for an invoice, shared with the invoice.
 ensureColumn('invoices', 'payment_link', "TEXT NOT NULL DEFAULT ''");

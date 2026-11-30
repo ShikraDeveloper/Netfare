@@ -1076,6 +1076,20 @@ Verification:
 - **Old release deleted:** v1.0.30 (tag kept); five releases remain, 1.0.31 to 1.0.35.
 - **AGENTS.md:** latest release 1.0.35; the not-released notes now say "In 1.0.35".
 
+### A not-received deposit goes to the supplier ahead, owed by the customer
+
+- **Why:** The owner saw that SD-2026-0002 (VIS-2026-0055, 2,040.00, "Not received yet", "With the visa to the supplier") had not gone to HolidaySpace after submitting ("i again create invoice visa but still not yet submit to supplier"), because it was waiting for the customer to pay. The owner wanted it to go first ("Haan, pehle jaye") and approved the mockup ("Haan, bana do").
+- **What:**
+  - New system account **1160 Deposits Due from Customers** (`server/default-accounts.js`, `SYSTEM_CODES.DEPOSITS_DUE`) and `visa_deposits.due_entry_id`.
+  - On submit, a due deposit marked "With the visa to the supplier" is owed by the customer (`oweDeposit`: Dr 1160 / Cr 2600, held for them) and sent to the visa's supplier as before (on account or from a wallet), together, or not at all (warning as before).
+  - "Pay to supplier" on a due deposit does the same by hand (`payToSupplier`), so deposits submitted earlier can go too; refused on a cancelled or rejected visa.
+  - The customer's payment (card Receive or Receive payment) is Dr bank / Cr 1160, recorded as the "collect" step; its date cannot be before the send. Nothing new goes to the supplier.
+  - Voids: the payment's void makes it owed again (also from a voided receipt); voiding the send and then the deposit reverses the 1160 entry.
+  - Deposit position counts what is owed as held (`owed_cents`), so ledger checks match while it is owed.
+  - Card: "Due from customer" and "With supplier" badges, "AED … owed by the customer", Received 0.00 until paid, Supplier returned and Forfeit hidden until received; Receive payment notes "already with the supplier".
+- **Checked:** `npm run check`; `npm test` 411 (new: sent ahead on submit with 1160 at 2,040.00 and no bank money; received later clears 1160, sent once; payment void owed again; send and deposit voided bring 1160 to 0; Pay to supplier on a due deposit sends it ahead; ledger checks match at each step); `npm run test:e2e` 62. Demo server (scratch data): VIS-2026-0008 submitted with a 2,040.00 deposit not received → card "Due from customer · With supplier", Received 0.00, With supplier 2,040.00, Paid to supplier on account (Dubai Visa Services).
+- **AGENTS.md:** not-released note and the SD-2026-0002 step for the owner.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
