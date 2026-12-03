@@ -217,24 +217,9 @@ function creditPortalLedger(db, portal, options = {}) {
       source_id: refund.id,
       lines: linesByEntry.get(refund.journal_entry_id) || [],
     })),
-    ...creditApplications.map((application) => ({
-      key: `supplier-credit-app-${application.id}`,
-      kind: 'supplier_credit_applied',
-      date: application.applied_date,
-      created_at: application.created_at || '',
-      order: 3,
-      reference: application.credit_number,
-      description: `Supplier credit applied · Bill ${application.bill_number}`,
-      detail: `Credit ${application.credit_number}`,
-      debit_cents: application.amount_cents,
-      credit_cents: 0,
-      entry_id: application.journal_entry_id || null,
-      bill_id: application.bill_id,
-      source_id: application.id,
-      lines: linesByEntry.get(application.journal_entry_id) || [],
-    })),
+    // One line per credit, on its own date, for what it took off bills; the
+    // bills it adjusted are listed under it (no separate "applied" lines).
     ...supplierCredits.map((credit) => ({
-      // Its money is on the "applied" lines; this line says what it was and how much is used.
       ...require('../statements').creditNote(credit.notes),
       amount_cents: credit.amount_cents,
       unused_cents: Math.max(0, credit.amount_cents - credit.applied_cents - credit.refunded_cents - credit.portal_settled_cents),
@@ -245,9 +230,9 @@ function creditPortalLedger(db, portal, options = {}) {
       created_at: credit.created_at || '',
       order: 4,
       reference: credit.number,
-      description: 'Supplier credit issued',
+      description: 'Supplier credit',
       detail: credit.bill_id ? 'Credited against a bill' : 'Standalone credit',
-      debit_cents: 0,
+      debit_cents: creditApplications.filter((a) => a.credit_note_id === credit.id).reduce((sum, a) => sum + a.amount_cents, 0),
       credit_cents: 0,
       entry_id: credit.journal_entry_id || null,
       source_id: credit.id,
@@ -299,7 +284,7 @@ function creditPortalLedger(db, portal, options = {}) {
   const periodBills = rows.filter((row) => row.kind === 'bill').length;
   const periodPayments = rows.filter((row) => ['bill_payment', 'supplier_payment', 'topup'].includes(row.kind)).length;
   const periodRefunds = rows.filter((row) => row.kind === 'supplier_refund').length;
-  const periodCredits = rows.filter((row) => row.kind === 'supplier_credit_applied').length;
+  const periodCredits = rows.filter((row) => row.kind === 'supplier_credit' && row.debit_cents).length;
 
   return {
     mode: 'credit',

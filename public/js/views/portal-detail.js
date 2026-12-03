@@ -220,12 +220,11 @@ export async function render(container, { params, query } = {}) {
     closingCents = openingCents + periodInCents - periodOutCents;
   }
 
-  // A supplier credit: what it was for, its amount and how much is used, and the bills it adjusted.
-  const creditLines = (row) => {
-    const used = row.amount_cents - row.unused_cents;
-    const use = row.unused_cents ? `${fmtMoney(used)} used · ${fmtMoney(row.unused_cents)} not used yet` : 'used in full';
-    return { ...particulars({ kind: 'supplier_credit', note: row.note, paid: row.paid }, 'vendor'), sub: [`${fmtMoney(row.amount_cents)} · ${use}`, row.note_detail] };
-  };
+  // A supplier credit: what it was for, and the bills it adjusted under it.
+  const creditLines = (row) => ({
+    ...particulars({ kind: 'supplier_credit', note: row.note, paid: row.paid }, 'vendor'),
+    sub: [row.unused_cents ? `${fmtMoney(row.unused_cents)} of ${fmtMoney(row.amount_cents)} not used yet` : '', row.note_detail],
+  });
 
   // Bills read as on the supplier statement (passenger, ticket and PNR, or
   // the visa applicant and passport, and the customer); top-ups, withdrawals

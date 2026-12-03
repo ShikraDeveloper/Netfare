@@ -1235,6 +1235,16 @@ Verification:
   - The note split moved into one helper (`creditNote` in statements.js), used by both the supplier statement and the portal ledger.
 - **Checked:** `npm run check`. `npm test` 418 of 418; the supplier credit test in `test/advance-fixes.test.js` now also checks the credit portal's ledger line. `npm run test:e2e` 63 of 63.
 
+### Credit portal ledger: one line per supplier credit, bills under it
+
+- **Why:** After the last change the owner said: "yr simple kero q itna complex ker rahay ho jo b supplier credit banta hy us k amount amount aye jesay 970 or nichaye bills jo apply hoy vo aye khalas ... jo alag se applied wali line hy usko hatam kero".
+- **What:**
+  - The separate "Supplier credit applied · Bill …" lines are gone from a credit portal's ledger.
+  - Each supplier credit is one line on its own date, with its amount in the Debit column (what it took off bills, e.g. 970.00). The bills it adjusted are listed under it ("2 bills ▸").
+  - If a part is not used yet, the second line says "AED 520.00 of 970.00 not used yet". The rest of the note also shows there.
+  - The closing balance is the same as before. If a credit is used on a bill on a later day, the running balance shows it on the credit's own date.
+- **Checked:** `npm run check`. `npm test` 418 of 418; the test checks the one line, its amount, no applied lines, and the closing balance. `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
