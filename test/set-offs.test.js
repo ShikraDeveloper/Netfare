@@ -55,9 +55,9 @@ function travelBill(amount) {
 
 function checksMatch() {
   const checks = reconciliation.reconciliationSummary(db).checks;
-  for (const key of ['receivables', 'payables', 'deposits_due', 'visa_deposits', 'trial_balance']) {
+  for (const key of ['receivables', 'payables', 'deposits_due', 'visa_deposits', 'trial_balance', 'set_off_clearing']) {
     const check = checks.find((item) => item.key === key);
-    if (check) assert.equal(check.matched, true, `${key} matches (${check.ledger_cents} vs ${check.documents_cents})`);
+    assert.equal(check.matched, true, `${key} matches (${check.ledger_cents} vs ${check.documents_cents})`);
   }
 }
 
@@ -123,4 +123,12 @@ test('a deposit-only set off voids from the supplier payment; a deposit not with
     deposits: [kept.id], bills: [{ bill_id: bill.id, amount_cents: 50_000 }],
   }), /not with the supplier yet/);
   assert.equal(balance('1050'), 0, 'nothing left behind by the refused set off');
+
+  // Books that used code 1050 for an account of their own: it is never posted to.
+  db.prepare("UPDATE accounts SET is_system = 0 WHERE code = '1050'").run();
+  assert.throws(() => createSetOff(db, {
+    customer_id: customerId, vendor_id: travelId, date: day, amount_cents: 204_000,
+    deposits: [deposit.id], bills: [{ bill_id: bill.id, amount_cents: 204_000 }],
+  }), /your own account/);
+  db.prepare("UPDATE accounts SET is_system = 1 WHERE code = '1050'").run();
 });

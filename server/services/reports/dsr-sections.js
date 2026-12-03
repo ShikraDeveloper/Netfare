@@ -4,6 +4,8 @@
 // how each sale was settled, cancellations and refunds, money collected for
 // older invoices, money paid out, and a cash and bank summary.
 
+const { SYSTEM_CODES } = require('../../accounting');
+
 const FEE_CODES = new Set(['4300', '4310']);
 
 // Payment methods as the counter counts them.
@@ -113,7 +115,7 @@ function dsrSections(db, start, end, items) {
     JOIN customers c ON c.id = d.customer_id
     JOIN visa_applications v ON v.id = d.visa_id
     WHERE e.event_type = 'collect' AND ${liveEvent} AND e.event_date >= ? AND e.event_date <= ?
-      AND COALESCE((SELECT code FROM accounts WHERE id = e.account_id), '') <> '1050'
+      AND COALESCE((SELECT code FROM accounts WHERE id = e.account_id), '') <> '${SYSTEM_CODES.SET_OFF}'
     ORDER BY e.event_date, e.id
   `).all(end, start, end);
   const depositIds = new Set(depositRows.map((row) => row.id));
@@ -250,7 +252,7 @@ function dsrSections(db, start, end, items) {
       JOIN customers c ON c.id = p.customer_id
       WHERE ${livePayment('p')} AND (p.advance_id IS NULL OR p.from_receipt = 1)
         -- A set off brought no money in.
-        AND COALESCE((SELECT code FROM accounts WHERE id = p.deposit_account_id), '') <> '1050'
+        AND COALESCE((SELECT code FROM accounts WHERE id = p.deposit_account_id), '') <> '${SYSTEM_CODES.SET_OFF}'
         AND p.payment_date >= ? AND p.payment_date <= ?
         ${saleIds.length ? `AND p.invoice_id NOT IN (${placeholders})` : ''}
     `).all(end, start, end, ...saleIds).map((row) => ({

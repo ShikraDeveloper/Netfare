@@ -29,6 +29,8 @@ function createSetOff(db, payload = {}) {
       + deposits.reduce((sum, id) => sum + visaDeposits.getDeposit(db, id).amount_cents, 0);
     if (theirs !== amount) throw bad(`What ${customer.name} owes adds up to ${(theirs / 100).toFixed(2)}, not ${(amount / 100).toFixed(2)}`);
     const clearing = systemAccount(db, SYSTEM_CODES.SET_OFF, 'Set-off Clearing');
+    // Books that already used code 1050 for their own account keep it untouched.
+    if (!clearing.is_system || clearing.is_cash) throw bad(`Account ${clearing.code} · ${clearing.name} is your own account, not Set-off Clearing. Give it another code first.`);
 
     const payment = paySupplier(db, {
       vendor_id: vendor.id, payment_date: date, amount_cents: amount, payment_account_id: clearing.id,

@@ -977,7 +977,7 @@ test('an unapplied customer credit can be refunded in cash from the credit note'
 
 test('dashboard ledger checks, settlement attachments and the audit chain page', async () => {
   const reconciliation = await getJson(baseUrl, '/api/reports/reconciliation');
-  assert.equal(reconciliation.checks.length, 12);
+  assert.equal(reconciliation.checks.length, 13);
 
   await openRoute('/dashboard');
   const card = page.locator('[data-ledger-checks]');
@@ -988,10 +988,10 @@ test('dashboard ledger checks, settlement attachments and the audit chain page',
   assert.equal(Math.round(Number((await walletCard.innerText()).replace(/[^0-9.-]/g, '')) * 100), wallets);
   assert.equal(await card.getAttribute('open'), reconciliation.all_matched ? null : '', 'folded when everything matches');
   if (reconciliation.all_matched) await card.locator('summary').click();
-  assert.equal(await card.locator('tbody tr').count(), 12);
+  assert.equal(await card.locator('tbody tr').count(), 13);
   assert.match(await card.locator('caption').innerText(), /Ledger checks/);
   const state = await card.locator('[data-ledger-state]').innerText();
-  assert.match(state, reconciliation.all_matched ? /^\s*12\s*$/ : /to fix/);
+  assert.match(state, reconciliation.all_matched ? /^\s*13\s*$/ : /to fix/);
 
   const cancellations = await getJson(baseUrl, '/api/cancellations');
   assert.ok(cancellations[0], 'Earlier tests and demo data include a cancellation');
@@ -1600,7 +1600,7 @@ test('the DSR shows sales by type with how each was settled, money out and a cas
   const row = page.locator('[data-dsr-table="services"] tr', { has: page.locator(`a[href="#/invoices/${service.id}"]`) });
   const cells = (await row.locator('td').allInnerTexts()).map((text) => text.trim());
   assert.deepEqual(cells.slice(3, 8), ['300.00', '100.00', '', '', '200.00'], 'total, then cash, card, bank and credit (still due)');
-  assert.deepEqual((await page.locator('[data-dsr-table="services"] thead th.dsr-mode').allTextContents()).filter((text) => text !== 'Adv.'), ['Cash', 'Card', 'Bank', 'Credit']);
+  assert.deepEqual((await page.locator('[data-dsr-table="services"] thead th.dsr-mode').allTextContents()).filter((text) => text !== 'Adv./Set off'), ['Cash', 'Card', 'Bank', 'Credit']);
 
   assert.equal(await page.locator('[data-dsr] th.dsr-profit:has-text("Profit")').first().isVisible(), false, 'profit hidden by default');
   await page.locator('[data-dsr-profit]').check();

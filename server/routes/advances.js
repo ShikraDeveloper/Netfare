@@ -19,12 +19,8 @@ router.post('/receipts', (req, res) => {
 });
 
 // A customer who is also a supplier: what each owes cancels out (services/set-offs.js).
-// It pays supplier bills too, so it needs the Suppliers edit right as well.
+// It also needs the Suppliers edit right (permissions.js).
 router.post('/set-off', (req, res) => {
-  const { parsePermissions, canEdit } = require('../permissions');
-  if (!req.user?.is_admin && !canEdit(parsePermissions(req.user?.permissions), 'suppliers')) {
-    return res.status(403).json({ error: 'You also need Edit rights for Suppliers to set off. Ask the admin.', code: 'no_right' });
-  }
   res.status(201).json(require('../services/set-offs').createSetOff(db, req.body || {}));
 });
 

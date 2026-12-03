@@ -39,7 +39,7 @@ const whenCell = (date, createdAt) => `<td class="dsr-when">${esc(fmtDate(date, 
 
 // How each sale was settled, one column each; Adv. (advance or credit note
 // used) only when a sale in the list used one.
-const MODE_LABELS = { cash: 'Cash', card: 'Card', bank: 'Bank', other: 'Adv.', credit: 'Credit' };
+const MODE_LABELS = { cash: 'Cash', card: 'Card', bank: 'Bank', other: 'Adv./Set off', credit: 'Credit' };
 const usesOther = (rows) => rows.some((row) => row.split?.other);
 const payKeys = (other) => (other ? ['cash', 'card', 'bank', 'other', 'credit'] : ['cash', 'card', 'bank', 'credit']);
 const payHeads = (other) => payKeys(other).map((key) => `<th scope="col" class="num dsr-mode">${MODE_LABELS[key]}</th>`).join('');

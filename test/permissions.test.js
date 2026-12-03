@@ -42,6 +42,9 @@ test('view, edit and cancel decide each request', () => {
   assert.match(decide(rights, 'POST', '/invoices/2/payments'), /Edit rights for Invoices/);
   assert.match(decide({ visas: 'edit', cancel: true }, 'POST', '/invoices/2/void'), /Edit rights/, 'without Edit the area answer comes first');
   assert.equal(decide(rights, 'POST', '/advances'), null, 'a visa page records customer advances');
+  assert.match(decide({ sales: 'edit' }, 'POST', '/advances/set-off'), /Edit rights for Suppliers to set off/, 'a set off pays supplier bills');
+  assert.match(decide({ bookings: 'edit' }, 'POST', '/advances/Set-Off'), /Suppliers to set off/);
+  assert.equal(decide({ sales: 'edit', suppliers: 'edit' }, 'POST', '/advances/set-off'), null);
   assert.match(decide(rights, 'GET', '/bills'), /View rights for Suppliers/);
 });
 

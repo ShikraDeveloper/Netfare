@@ -166,6 +166,12 @@ function controlChecks(db, summary) {
     }),
     ...depositChecks(db),
     cardClearingCheck(db),
+    // A set off goes in and out of 1050 in one go: anything left is a half-undone set off.
+    controlCheck({
+      key: 'set_off_clearing', code: '1050', name: 'Set-off Clearing',
+      ledger: accountBalanceCents(db, '1050'), documents: 0,
+      label: 'Nothing waits in a set off', href: '#/journal',
+    }),
   ];
 }
 

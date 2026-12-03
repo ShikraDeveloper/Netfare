@@ -166,6 +166,10 @@ function refusal(db, user, req) {
   if (prefix !== '/attachments' && isAdminOnly(req, path)) {
     return 'Only the admin can void, correct or delete. Ask the admin.';
   }
+  // A set off pays supplier bills too (services/set-offs.js).
+  if (/^\/advances\/set-off$/i.test(path) && !canEdit(permissions, 'suppliers')) {
+    return 'You also need Edit rights for Suppliers to set off. Ask the admin.';
+  }
   if (CANCEL_ENDINGS.test(path) && !permissions.cancel) {
     return 'You do not have the right to cancel or reject. Ask the admin.';
   }
@@ -180,7 +184,6 @@ function canViewArea(user, area) {
 module.exports = {
   AREAS,
   AREA_KEYS,
-  canEdit,
   canViewArea,
   cleanPermissions,
   parsePermissions,

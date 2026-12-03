@@ -1190,6 +1190,19 @@ Verification:
   - e2e Compliance: the 30 fixture items are due on 31 December of next year, so an item a test runs stays on page 1.
 - **Checked:** `npm run check`, `npm test` 417 of 417, `npm run test:e2e` 63 of 63.
 
+### Set off audit fixes (all seven)
+
+- **Why:** After `/ponytail-audit` on the set off, the owner said "Fix all".
+- **What:**
+  1. The rule that a set off also needs the Suppliers edit right moved from the route into `server/permissions.js` (`refusal`), with the other rights rules. It now has a test.
+  2. The Reconcile page has a 13th check, **Set-off Clearing (1050) = 0**. If one side of a set off is ever undone alone, it shows there.
+  3. The DSR queries use `SYSTEM_CODES.SET_OFF` instead of typing '1050'.
+  4. In the DSR sales lists, the "Adv." column is now "Adv./Set off".
+  5. If the Set off screen cannot load the customer's deposits (no Visas View right), it says so instead of hiding them.
+  6. A set off is refused if code 1050 is an account of the user's own (not the system's Set-off Clearing), so it never posts into it.
+  7. README: a "Set off" section, 1050 in the chart table, and the full list of control accounts.
+- **Checked:** `npm run check`, `npm test` 417 of 417 (permissions, phase3 and set-offs tests extended), `npm run test:e2e` 63 of 63 (13 ledger checks).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

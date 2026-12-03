@@ -294,6 +294,16 @@ An advance is money received before the trip is settled. It is held in the **240
 | Apply to invoice | Dr Contract Liabilities (Customer Advances) · Cr Trade Receivables, and the invoice balance drops |
 | Refund advance | Dr Contract Liabilities (Customer Advances) · Cr deposit (bank/cash), and a voidable refund document is created |
 
+### Set off (a customer who is also a supplier)
+
+Some customers are also suppliers (another travel agency we both buy from and sell to). On the customer's page, **More → Set off with supplier** settles what they owe us against what we owe them, for the same amount, with no cash or bank:
+
+- Their side: open invoices (the amount can be changed) and visa deposits already with the supplier (owed, taken in full).
+- Our side: the supplier's open bills, filled oldest first.
+- It posts a supplier payment out of **1050 Set-off Clearing** (Dr Trade Payables · Cr 1050) and a customer receipt into it (Dr 1050 · Cr Trade Receivables, or Cr 1160 for a deposit), so 1050 is always back at zero. The statements show "Set off · <name>".
+- Voiding either side (the receipt or the supplier payment) voids both. One bill's share or the deposit's step cannot be voided alone. The Reconcile page checks that 1050 is zero.
+- It needs Edit rights for both Sales and Suppliers.
+
 ### Payment refunds
 
 Use **Refunds** (or the refund action beside a payment on an invoice or bill) to send money back to a customer or record money returned by a supplier, in full or in part. Refunds keep the original payment row and post their own journal entry. Cancellation refunds and advance refunds are linked to their own source document, so the remaining balance and void action stay accurate.
@@ -406,6 +416,7 @@ The default chart includes these system accounts, which the posting engine depen
 
 | Code | Account | Type |
 | --- | --- | --- |
+| 1050 | Set-off Clearing | asset (always zero) |
 | 1100 | Trade Receivables | asset (receivable) |
 | 1400 | Advances to Suppliers | asset |
 | 1450 | Supplier Credits | asset |
@@ -420,7 +431,7 @@ The default chart includes these system accounts, which the posting engine depen
 
 Travel-specific defaults also include revenue accounts **4000 Ticket Sales**, **4100 Tour & Package Sales**, **4310 Commission Income**, **4320 Visa & Documentation Revenue**, and cost accounts **5000 Cost of Sales – Air Tickets**, **5100 Cost of Sales – Hotels & Tours**, **5120 Cost of Sales – Visas**.
 
-You can rename accounts and add your own under **Chart of accounts**. System accounts must keep their code; their display names can be customised. Don't archive them or posting will fail with a clear error. Manual journal entries cannot post to control accounts **1100, 1400, 1450, 1460, 2000, 2400, 2450, 2500 or 2600**; use the related invoice, bill, refund, advance, credit or cancellation screen. Opening balances remain exempt. Payment and deposit pickers accept only active **cash/bank** accounts. Bill, booking and visa cost lines accept expense accounts plus valid non-cash assets such as Prepayments and Equipment; they cannot be coded to cash, receivables, payables or system accounts.
+You can rename accounts and add your own under **Chart of accounts**. System accounts must keep their code; their display names can be customised. Don't archive them or posting will fail with a clear error. Manual journal entries cannot post to control accounts **1030, 1050, 1100, 1400, 1450, 1460, 2000, 2400, 2450, 2500 or 2600**; use the related invoice, bill, refund, advance, credit or cancellation screen. Opening balances remain exempt. Payment and deposit pickers accept only active **cash/bank** accounts. Bill, booking and visa cost lines accept expense accounts plus valid non-cash assets such as Prepayments and Equipment; they cannot be coded to cash, receivables, payables or system accounts.
 
 ### Automatic postings
 

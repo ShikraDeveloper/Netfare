@@ -8,7 +8,10 @@ import { billRowsHtml, openBills } from './pay-supplier.js';
 export async function openSetOff(customer, invoices, onDone) {
   const [vendors, dueDeposits] = await Promise.all([
     api.get('/vendors'),
-    api.get('/visa-deposits', { customer_id: customer.id, status: 'due' }).catch(() => []),
+    api.get('/visa-deposits', { customer_id: customer.id, status: 'due' }).catch((error) => {
+      toast(`Deposits are not listed: ${error.message}`, 'error');
+      return [];
+    }),
   ]);
   // Only a deposit already with the supplier (owed) can be set off.
   const owed = dueDeposits.filter((deposit) => deposit.owed_cents > 0);
