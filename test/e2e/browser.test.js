@@ -661,6 +661,25 @@ test('theme persists across reload and printing stays light', async () => {
   assertNoConsoleErrors();
 });
 
+test('Auto theme follows the computer, also while the app is open', async () => {
+  await openRoute('/settings?tab=system');
+  await page.locator('[data-theme-choice="auto"]').click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('ledgerly.theme')), null, 'Auto saves nothing');
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  assert.equal(await theme(), 'dark', 'dark from the first paint');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await page.locator('[data-theme-choice="dark"]').click();
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await theme(), 'dark', 'a picked theme stays');
+  await page.locator('[data-theme-choice="auto"]').click();
+  assert.equal(await theme(), 'light');
+  assertNoConsoleErrors();
+});
+
 test('modal trap, escape close and focus restore', async () => {
   await openRoute('/customers');
   const trigger = page.locator('[data-action="new-party"]').first();

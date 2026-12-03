@@ -1319,6 +1319,18 @@ Verification:
 
 **Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 64 pass, 0 fail.
 
+### Theme: Auto (follows the computer), clearer blue and placeholders in light, no white flash on the desktop app
+
+**Why:** the owner: "auto white mode or dark mode hona chaiye system k sath", then asked how else the theme can improve and picked "1, 2, 3 aur 4".
+
+**What:**
+1. Settings → Appearance has **Auto**, **Light** and **Dark**. Auto follows the computer's light or dark mode, also while the app is open (e.g. when the Mac turns dark in the evening). Nothing saved means Auto, so a computer where no one picked a theme follows the system; one where Light or Dark was picked keeps it (`theme.js`, `theme-boot.js`). In the three narrow tiles the tick sits on the picture.
+2. Light mode: the sky blue (#4fb3e8, 2.3:1 on white) is no longer used for text and small icons on white. A new `--accent-text` (#25638f light, 6.4:1; the same sky blue in dark) is used for "+ Add new…" in pickers, the search and New-menu icons, the top menu's active icons, and the theme labels.
+3. Light mode: placeholder text (e.g. "dd/mm/yyyy") is darker: #677689, 4.6:1 (was 3.1:1).
+4. The desktop app's window opens in the computer's colour (`nativeTheme` in desktop/main.js), so dark mode no longer flashes white on start.
+
+**Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail (new: Auto follows the system and a picked theme stays; the axe check passes in both themes). Settings looked at on the live-copy demo in dark (Auto) and light.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

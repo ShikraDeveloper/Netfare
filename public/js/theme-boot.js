@@ -2,7 +2,10 @@
 (function restoreAppearance() {
   try {
     const savedTheme = localStorage.getItem('ledgerly.theme');
-    const theme = savedTheme === 'dark' ? 'dark' : 'light';
+    // Nothing saved = Auto: follow the computer's light or dark mode (theme.js).
+    const theme = savedTheme === 'dark' || savedTheme === 'light'
+      ? savedTheme
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     const themeMeta = document.querySelector('meta[name="theme-color"]');

@@ -1,40 +1,55 @@
 const THEME_KEY = 'ledgerly.theme';
 const THEME_COLORS = { light: '#f3f6fa', dark: '#08121f' };
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
+// What the screen shows now: light or dark.
 export function getTheme() {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
 
-function paintMeta(theme) {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEME_COLORS[theme] || THEME_COLORS.light);
+// What the user picked: light, dark, or auto (follow the computer). Nothing saved = auto.
+export function getThemeChoice() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === 'dark' || saved === 'light' ? saved : 'auto';
+  } catch (error) {
+    return 'auto';
+  }
 }
 
-export function applyTheme(theme, { persist = true } = {}) {
-  const next = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = next;
-  document.documentElement.style.colorScheme = next;
-  paintMeta(next);
+function paint(choice) {
+  const theme = choice === 'auto' ? (systemDark.matches ? 'dark' : 'light') : choice;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', THEME_COLORS[theme]);
+  return theme;
+}
+
+export function applyTheme(choice, { persist = true } = {}) {
+  const next = choice === 'dark' || choice === 'light' ? choice : 'auto';
   if (persist) {
-    try { localStorage.setItem(THEME_KEY, next); } catch (error) { /* storage unavailable */ }
+    try {
+      if (next === 'auto') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, next);
+    } catch (error) { /* storage unavailable */ }
   }
-  window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: next } }));
-  return next;
+  const theme = paint(next);
+  window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme, choice: next } }));
+  return theme;
 }
 
 export function initTheme() {
-  let theme = 'light';
-  try {
-    theme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
-  } catch (error) { /* storage unavailable */ }
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-  paintMeta(theme);
-  return theme;
+  return paint(getThemeChoice());
 }
+
+// Auto: the computer switched light/dark (e.g. at sunset).
+systemDark.addEventListener('change', () => {
+  if (getThemeChoice() === 'auto') applyTheme('auto', { persist: false });
+});
 
 // Keep a second tab in sync if the theme is changed in another window.
 window.addEventListener('storage', (event) => {
   if (event.key !== THEME_KEY) return;
-  applyTheme(event.newValue === 'dark' ? 'dark' : 'light', { persist: false });
+  applyTheme(event.newValue || 'auto', { persist: false });
 });

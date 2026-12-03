@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
-const { app, BrowserWindow, dialog, ipcMain, Menu, net, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, session, shell } = require('electron');
 const config = require('./config');
 
 app.setName('Netfare');
@@ -36,8 +36,9 @@ let mainWindow = null;
 let appOrigin = null;
 let netfareServer = null;
 
-// The window's colour behind the page (the light theme's background).
-const WINDOW_COLOUR = '#f3f6fa';
+// The window's colour behind the page, in the computer's light or dark mode
+// (the app's theme is Auto unless picked), so it does not flash white.
+const windowColour = () => (nativeTheme.shouldUseDarkColors ? '#07111d' : '#f3f6fa');
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -46,7 +47,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     title: 'Netfare',
-    backgroundColor: WINDOW_COLOUR,
+    backgroundColor: windowColour(),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -138,7 +139,7 @@ async function printPdf() {
   try {
     return await mainWindow.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true });
   } finally {
-    mainWindow.setBackgroundColor(WINDOW_COLOUR);
+    mainWindow.setBackgroundColor(windowColour());
   }
 }
 

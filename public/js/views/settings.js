@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { applyTheme, getTheme } from '../theme.js';
+import { applyTheme, getThemeChoice } from '../theme.js';
 import { getMenuMode, setMenuMode } from '../menu.js';
 import { can, refreshMeta, store } from '../store.js';
 import {
@@ -33,7 +33,7 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-function syncThemeButtons(theme = getTheme()) {
+function syncThemeButtons(theme = getThemeChoice()) {
   document.querySelectorAll('[data-theme-choice]').forEach((button) => {
     const active = button.dataset.themeChoice === theme;
     button.classList.toggle('is-selected', active);
@@ -43,7 +43,7 @@ function syncThemeButtons(theme = getTheme()) {
 
 window.addEventListener('theme-changed', (event) => {
   if (!document.querySelector('.theme-picker')) return;
-  syncThemeButtons(event.detail?.theme || getTheme());
+  syncThemeButtons(event.detail?.choice || getThemeChoice());
 });
 
 export async function render(container, { query = new URLSearchParams() } = {}) {
@@ -55,7 +55,7 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
     actions: '',
   });
 
-  const theme = getTheme();
+  const theme = getThemeChoice();
   const menuMode = getMenuMode();
 
   const groups = GROUPS.filter((group) => !group.admin || store.user?.is_admin);
@@ -78,6 +78,20 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
           </div>
           <div class="card-body">
             <div class="theme-picker" role="group" aria-label="Theme">
+              <button type="button" class="theme-option ${theme === 'auto' ? 'is-selected' : ''}" data-theme-choice="auto" aria-pressed="${theme === 'auto'}">
+                <span class="theme-swatch theme-swatch-auto" aria-hidden="true">
+                  <span class="sw-side"></span>
+                  <span class="sw-main">
+                    <span class="sw-line gold"></span>
+                    <span class="sw-card"></span>
+                    <span class="sw-line"></span>
+                  </span>
+                </span>
+                <span class="theme-option-copy">
+                  <strong>${icon('monitor', 14)} Auto</strong>
+                </span>
+                <span class="theme-check" aria-hidden="true">${icon('check', 12)}</span>
+              </button>
               <button type="button" class="theme-option ${theme === 'light' ? 'is-selected' : ''}" data-theme-choice="light" aria-pressed="${theme === 'light'}">
                 <span class="theme-swatch theme-swatch-light" aria-hidden="true">
                   <span class="sw-side"></span>
@@ -521,9 +535,9 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
 
   container.querySelectorAll('[data-theme-choice]').forEach((button) => {
     button.addEventListener('click', () => {
-      const next = button.dataset.themeChoice === 'dark' ? 'dark' : 'light';
+      const next = button.dataset.themeChoice;
       applyTheme(next);
-      toast(`${next === 'dark' ? 'Dark' : 'Light'} mode on`);
+      toast({ auto: 'Auto: follows your computer', dark: 'Dark mode on', light: 'Light mode on' }[next]);
     });
   });
 
