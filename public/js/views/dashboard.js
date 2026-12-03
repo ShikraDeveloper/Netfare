@@ -403,15 +403,15 @@ export async function render(container, { query } = {}) {
 
     ${isEmpty ? '' : ledgerChecksCard(reconciliation)}
 
-    <div class="dash-row">
-      <div class="card chart-card">
+    <div class="dash-row${data.chart ? '' : ' dash-row-single'}">
+      ${data.chart ? `<div class="card chart-card">
         <div class="card-head">
           <div class="card-title"><h2>Revenue &amp; expenses</h2></div>
           <a class="card-link" href="#/reports/income-statement">P&amp;L ${icon('chevron', 13)}</a>
         </div>
         <div class="chart-wrap"><canvas id="revenue-chart" role="img" aria-label="Monthly revenue and expenses for the last six months"></canvas></div>
         ${monthSummaryHtml(data.chart)}
-      </div>
+      </div>` : ''}
       <div class="dash-side">
         ${remindersCardHtml(reminders)}
         ${recentHtml(data)}

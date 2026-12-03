@@ -911,3 +911,15 @@ test('the workflow rules can be read by anyone signed in, as plain data', async 
   const asStaff = await jsonRequest('/api/workflows', { headers: { Cookie: staff.cookie } });
   assert.equal(asStaff.status, 200, 'staff with no rights still read the rules');
 });
+
+test('revenue, expenses and profit on the dashboard need Reports rights', async () => {
+  for (const [username, permissions, sees] of [['dashonly', { dashboard: 'view' }, false], ['reportsview', { dashboard: 'view', reports: 'view' }, true]]) {
+    const created = await postAs(cookie, '/api/users', { full_name: username, username, password: `${username}-pass-1`, permissions });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    const staff = await signIn(username, `${username}-pass-1`);
+    const data = (await jsonRequest('/api/reports/dashboard', { headers: { Cookie: staff.cookie } })).data;
+    assert.equal('chart' in data, sees, `${username} ${sees ? 'sees' : 'does not see'} the chart`);
+    assert.ok('cash_cents' in data, 'the rest of the dashboard stays');
+  }
+  assert.ok('chart' in (await jsonRequest('/api/reports/dashboard')).data, 'the admin sees it');
+});

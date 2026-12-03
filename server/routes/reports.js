@@ -9,9 +9,13 @@ const bookings = require('../services/bookings');
 const visas = require('../services/visas');
 const portals = require('../services/portals');
 const reconciliation = require('../services/reconciliation');
+const { canViewArea } = require('../permissions');
 
 router.get('/dashboard', (req, res) => {
-  res.json({ ...reports.dashboard(db), pending: pendingList(db, req.user) });
+  const data = reports.dashboard(db);
+  // Revenue, expenses and profit are report figures: only for Reports rights.
+  if (!canViewArea(req.user, 'reports')) delete data.chart;
+  res.json({ ...data, pending: pendingList(db, req.user) });
 });
 
 router.get('/portals', (req, res) => {

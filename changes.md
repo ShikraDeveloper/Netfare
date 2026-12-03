@@ -1435,6 +1435,17 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. Dashboard looked at in light and dark on a copy of the books (Dec: revenue 3,450.00, expenses 2,766.62, profit 683.38).
 
+### Dashboard chart and profit only for Reports rights
+
+**Why:** the owner asked "ye sirf admin ko nazar aye ga right ?" about the new profit line, then chose "Sirf Reports wale".
+
+**What:**
+- `/reports/dashboard` leaves out `chart` (revenue, expenses, and so the profit) unless the user may view Reports. The admin always may.
+- Without it the dashboard has no "Revenue & expenses" card; Reminders and Recent take the full width (`.dash-row-single`).
+- Removed `expense_breakdown` from the dashboard data: no screen used it, and it sent expense accounts to every Dashboard user.
+
+**Checked:** `npm run check` OK, `npm test` 423/423 (new HTTP test: a Dashboard-only user gets no chart, a Reports user and the admin do), `npm run test:e2e` 65/65. The dashboard without a chart looked at in the browser.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

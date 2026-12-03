@@ -106,18 +106,6 @@ function dashboard(db) {
     }
   }
 
-  const expenseBreakdown = db.prepare(`
-    SELECT a.id, a.code, a.name, SUM(l.debit_cents - l.credit_cents) AS amount_cents
-    FROM accounts a
-    JOIN journal_lines l ON l.account_id = a.id
-    JOIN journal_entries e ON e.id = l.entry_id
-    WHERE a.type = 'expense' AND e.entry_date >= ? AND e.entry_date <= ?
-    GROUP BY a.id
-    HAVING amount_cents > 0
-    ORDER BY amount_cents DESC
-    LIMIT 6
-  `).all(start, end);
-
   const recentInvoices = db.prepare(`
     SELECT i.*, c.name AS customer_name
     FROM invoices i JOIN customers c ON c.id = i.customer_id
@@ -209,7 +197,6 @@ function dashboard(db) {
     supplier_credit_count: openSupplierCredits.count,
     refund_payable_cents: refundPayable,
     chart: chartMonths,
-    expense_breakdown: expenseBreakdown,
     recent_invoices: recentInvoices,
     recent_bills: recentBills,
     recent_bookings: recentBookings,
