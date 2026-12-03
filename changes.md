@@ -1276,6 +1276,27 @@ Verification:
   - A new pencil button on the customer page edits only an advance's Reference (`POST /advances/:id/reference`; no money, kept in the audit log). This lets ADV-2026-0004 be given its applicant now.
 - **Checked:** `npm run check`. `npm test` 419 of 419; the old-deposit test in `test/advance-fixes.test.js` now also checks the reference rule, the reference edit, the statement lines, the refunds list and the DSR. `npm run test:e2e` 63 of 63.
 
+### Release 1.0.38 — `4e6a922`, tag `v1.0.38`
+
+- **Why:** The owner said "ok push and release".
+- **What's in it:**
+  - Set off with supplier (1050 Set-off Clearing, the 13th Reconcile check).
+  - An owed visa deposit paid in parts.
+  - Each visa's deposit under its applicant on the customer statement.
+  - Supplier credit: the bills it was used on and its full note on the supplier statement, and one line per credit on the credit portal ledger.
+  - Details opens every list.
+  - A same-day mistake receipt void dated on the receipt's own day.
+  - The DSR line "Voids of earlier days".
+  - An old security deposit given back named as a deposit, with an editable reference.
+  - Five tests fixed for dates after November.
+- **Checked:** a clean copy of main passed `npm run check` (302 files), `npm test` 419 and `npm run test:e2e` 63. GitHub run 47100522863 succeeded (mac 2m52s, win 2m03s); the smoke test passed on both builds. Assets: two Mac .dmg, the Windows .exe, and latest.json (1.0.38). releases/latest is v1.0.38.
+- **Old release deleted:** v1.0.33 (tag kept). Five releases remain, 1.0.34 to 1.0.38.
+- **AGENTS.md:** latest release is 1.0.38, and the not-released notes now say "In 1.0.38".
+- **After the update in the office:**
+  - Al Toyor's bill, then the Mohsan set off and receipt.
+  - ADV-2026-0004 reference "mateen begum · SCN-2026-0003".
+  - sumaia salem's 970 on Mohsan: Record advance from 1200, plus a journal Dr 3900 / Cr 1200, plus a Refund if it was paid back.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
