@@ -1256,6 +1256,12 @@ Verification:
   - RCP-2026-0031 in the real books was voided before this change, so its void stays on 3 Dec. Changing that would mean writing to the real books.
 - **Checked:** `npm run check`. `npm test` 419 of 419; a new test in `test/advance-fixes.test.js` covers a same-day mistake (void on its own date, not in the DSR, nothing voided today) and an older receipt (void dated today). `npm run test:e2e` 63 of 63.
 
+### DSR: "Voids (money given back)" is now "Voids of earlier days"
+
+- **Why:** This line counts every void of an earlier day's cash or bank entry: a receipt typed wrong and caught later (RCP-2026-0031), a supplier payment voided (money comes back in), or money really given back. "Money given back" was often not true. The owner said "label b laga day kiya ?", then "Haan, kar do".
+- **What:** Only the label in `dsr-sections.js` changed. The amounts and the checks are the same.
+- **Checked:** `npm run check`, `npm test` 419 of 419, `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

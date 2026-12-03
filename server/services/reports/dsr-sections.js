@@ -45,7 +45,7 @@ const FLOW_LABELS = {
   opening_balance: 'Opening balances',
   petty_cash_count: 'Petty cash count differences',
   card_settlement: 'Card & payment link settlements',
-  void: 'Voids (money given back)',
+  void: 'Voids of earlier days',
   bank_charges: 'Bank charges',
 };
 
