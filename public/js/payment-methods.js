@@ -75,11 +75,12 @@ export function paidByAmount(paidBy = {}, key = 'all') {
 // record of what was bought, so the reference is required (bills.js, supplier-payments.js).
 export function bindCardReference(method, reference) {
   const label = reference.ownerDocument.querySelector(`label[for="${reference.id}"]`);
-  const plain = label.textContent;
+  const plain = label.innerHTML;
   const sync = () => {
     const card = method.value === 'Credit card';
     reference.required = card;
-    label.textContent = card ? 'Order no. or website' : plain;
+    if (card) label.textContent = 'Order no. or website';
+    else label.innerHTML = plain;
   };
   method.addEventListener('change', sync);
   sync();

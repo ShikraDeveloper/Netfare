@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { bindCardReference } from '../payment-methods.js';
 import { activeVendors, purchaseAccounts } from '../store.js';
 import { currencySymbol, esc, openModal, optionsHtml, todayISO, toast, toCents } from '../ui.js';
 import { depositAccounts } from './job-modals.js';
@@ -74,6 +75,7 @@ export function openQuickExpenseModal({ onSaved = () => {}, paidFromCode = '1000
       const method = overlay.querySelector('#qe-method');
       const cheque = overlay.querySelector('[data-qe-cheque]');
       method.addEventListener('change', () => { cheque.hidden = method.value !== 'Cheque'; });
+      bindCardReference(method, overlay.querySelector('#qe-reference'));
     },
     async onSubmit(form) {
       const file = form.querySelector('#qe-receipt').files?.[0];

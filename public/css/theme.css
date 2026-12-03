@@ -789,7 +789,7 @@ html[data-theme="dark"] .source-opening { background: rgba(34, 211, 238, 0.14); 
 .tn-recent-item { display: block; padding: 6px 8px; border-radius: 7px; color: var(--text-soft); text-decoration: none; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tn-recent-item:hover, .tn-recent-item:focus-visible { background: var(--surface-3); color: var(--text); }
 .tn-recent-empty { display: block; padding: 4px 8px; color: var(--muted); font-size: 12px; }
-.tn-group[data-pop="books"] .tn-panel, .tn-group:nth-last-of-type(-n+2) .tn-panel { left: auto; right: 0; }
+.tn-group:nth-last-of-type(-n+2) .tn-panel { left: auto; right: 0; }
 .tn-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .tn-search {
   display: flex; align-items: center; gap: 7px; height: 34px; width: 170px; padding: 0 10px;

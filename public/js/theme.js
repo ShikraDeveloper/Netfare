@@ -2,11 +2,6 @@ const THEME_KEY = 'ledgerly.theme';
 const THEME_COLORS = { light: '#f3f6fa', dark: '#08121f' };
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
-// What the screen shows now: light or dark.
-export function getTheme() {
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-}
-
 // What the user picked: light, dark, or auto (follow the computer). Nothing saved = auto.
 export function getThemeChoice() {
   try {

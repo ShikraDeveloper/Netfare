@@ -220,3 +220,13 @@ test('a card payment to a supplier needs the order number or website', () => {
   bills.recordBillPayment(db, bill.id, { ...card, reference: 'Emirates · order 4H7K2P' });
   assert.equal(db.prepare('SELECT reference FROM bill_payments WHERE bill_id = ?').get(bill.id).reference, 'Emirates · order 4H7K2P');
 });
+
+test('a quick expense paid by card needs the order number too', () => {
+  const card = {
+    expense_date: day, amount_cents: 4_500, description: 'Printer paper online', method: 'Credit card',
+    account_id: db.prepare("SELECT id FROM accounts WHERE type = 'expense' AND is_active = 1 LIMIT 1").get().id,
+    payment_account_id: account('1010').id,
+  };
+  assert.throws(() => bills.createQuickExpense(db, card), /order number or website/);
+  assert.equal(bills.createQuickExpense(db, { ...card, reference: 'Amazon · order 407-1' }).payments[0].reference, 'Amazon · order 407-1');
+});

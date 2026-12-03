@@ -1363,6 +1363,18 @@ Verification:
 
 **Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail. On the live-copy demo at 1453, 1441, 1360 and 1024px the groups end before the search icon. The box widens from about 460px to 620px while opening and closes with Esc.
 
+### Audit fixes: card quick expense, dead code, old colours
+
+**Why:** the owner said "Fix all" after the audit.
+
+**What:**
+1. Quick expense paid by Credit card now asks for the order number or website on the form (the server already refused it without one, so the form failed with no hint). The Reference label goes back to its old text when the method changes.
+2. Removed the unused `getTheme()` from theme.js.
+3. Removed the stale `.tn-group[data-pop="books"]` selector (that group no longer exists).
+4. Removed 112 colour lines in styles.css that theme.css always overrode, so they never showed.
+
+**Checked:** `npm run check` OK, `npm test` 422/422 (new test: a card quick expense needs the order number), `npm run test:e2e` 65/65. Computed colours on 10 screens in light and dark compared before and after: no element changed colour.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
