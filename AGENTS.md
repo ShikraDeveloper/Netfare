@@ -142,7 +142,6 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
-- 5 old tests fail since 1 December because they use fixed November dates (admin-void, bank-charges-report, cancellations "backdated cash deposits", visa-rejection, and the e2e "monthly bank charges in Compliance"). They fail without the set off change too. Fix them before the next release.
 - Mohsan Ashraf / Al Toyor Travel: once Al Toyor's bills are entered, use Set off with supplier on Mohsan Ashraf for INV-2026-0099 (1,030) and SD-2026-0004 (2,040).
 - Old (pre-November) security deposits with HolidaySpace were the customers' money, but were opened as Prepayments (1200) against Opening Balance Equity, and two supplier credits (SCN-2026-0002 sumaia salem, SCN-2026-0003 mateen begum, 970.00 each) used them on bills. To do in the app's Journal: (1) sumaia salem was refunded in November but it was never recorded: on that date Dr 3900 Opening Balance Equity 970 / Cr bank or cash 970; (2) mateen begum is still owed 970 (Prepayments shows −970 until then): after updating to 1.0.37, on her customer use Record advance with "Received into: 1200 · Prepayments (old deposit with a supplier)" for 970 (Dr 1200 / Cr 2400, no money moves); then Refund advance when she is paid, or use it for an invoice.
 - After updating to 1.0.36: on VIS-2026-0055, press "Pay to supplier" on SD-2026-0002 and choose "HolidaySpace · add to what we owe" (it was submitted before deposits could go ahead).
@@ -166,6 +165,8 @@ Later (only when asked):
 `CLAUDE.md` (Claude Code), `GEMINI.md` (Gemini) and `.github/copilot-instructions.md` (GitHub Copilot) only point here. Codex, Cursor and most other tools read `AGENTS.md` directly. Keep everything in this one file.
 
 ## Things learned the hard way
+
+- Tests that use fixed dates break when the month or year changes (December 2026: five did). Use a date relative to today for anything about "today", "future" or "this month".
 
 - A set off goes through account 1050: a receipt into it and a supplier payment out of it, linked by `supplier_payments.set_off_advance_id` (or, with deposits only, by the supplier payment number as the deposit's reference). Anything that undoes only one side would leave 1050 non-zero, so those paths refuse and point to voiding the whole set off.
 

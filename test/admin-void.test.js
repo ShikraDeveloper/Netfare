@@ -82,8 +82,10 @@ test('voiding a booking reverses everything it posted, refunds included', () => 
   assert.equal(voided.customer_refunds.length, 0);
   assert.equal(voided.supplier_refunds.length, 0);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cancellations WHERE source_id = ? AND source_type = ?').get(booking.id, 'booking').n, 0, 'no cancellation note');
-  assert.ok(!bookings.bookingMarginReport(db, '2026-11-01', '2026-11-30').rows.some((row) => row.id === booking.id), 'out of the profit report');
-  assert.ok(!dailySales(db, '2026-11-01', '2026-11-30').days.flatMap((day) => day.rows).some((row) => row.reference_id === booking.id && row.kind === 'booking'), 'out of daily sales');
+  // The void is dated today: a report up to today has the booking and its void together.
+  const today = new Date().toLocaleDateString('en-CA');
+  assert.ok(!bookings.bookingMarginReport(db, '2026-11-01', today).rows.some((row) => row.id === booking.id), 'out of the profit report');
+  assert.ok(!dailySales(db, '2026-11-01', today).days.flatMap((day) => day.rows).some((row) => row.reference_id === booking.id && row.kind === 'booking'), 'out of daily sales');
   assert.throws(() => voidJob(db, 'booking', booking.id, { remarks: 'again' }), /already void/);
   checksMatch();
 });

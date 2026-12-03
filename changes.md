@@ -1180,6 +1180,16 @@ Verification:
   - Code: `server/services/set-offs.js`, `POST /api/advances/set-off` (it also needs the Suppliers edit right), `public/js/views/set-off.js`, a `setOff` option on `receivePayment`, `createAdvance`, `receiveDeposit` and `paySupplier`, and `supplier_payments.set_off_advance_id`.
 - **Checked:** `npm run check`. New `test/set-offs.test.js` (2 tests) checks the entries, that 1050 ends at zero with no cash or bank moved, voiding from either side, the guards and the DSR. A new browser test sets off from the screen and checks both statements. `npm test` 413 of 417 and `npm run test:e2e` 62 of 63: the 5 failures are old tests with fixed November dates that also fail on the last commit without this change (it is now December). The screen was opened on a copy of the real books for Mohsan Ashraf (INV-2026-0099 1,030 and SD-2026-0004 2,040 listed; Al Toyor has no bills yet). Nothing was submitted on the copy.
 
+### Tests: five old tests fixed for dates after November
+
+- **Why:** The five tests started failing on 1 December because they used fixed November or December dates. The owner said "Haan, fix all".
+- **What:** Only test files changed, not the app.
+  - `admin-void` and `bank-charges-report`: the void is dated today, so the report period now runs from 1 Nov to today.
+  - `cancellations` (backdated cash deposits): the "future" entry is dated 2099.
+  - `visa-rejection`: an invoice past its due date shows "overdue", so "partial" or "overdue" is accepted. The amount still owed is checked as before.
+  - e2e Compliance: the 30 fixture items are due on 31 December of next year, so an item a test runs stays on page 1.
+- **Checked:** `npm run check`, `npm test` 417 of 417, `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

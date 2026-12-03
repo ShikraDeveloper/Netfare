@@ -85,7 +85,7 @@ test('reject only changes the status: invoice, sale and what is owed stay', () =
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cancellations WHERE source_type = 'visa' AND source_id = ?").get(visa.id).n, 0);
   const last = rejected.status_history.at(-1);
   assert.deepEqual([last.to_status, last.event_date, last.remarks], ['rejected', '2026-11-05', 'Refused by immigration']);
-  assert.equal(rejected.payment_status, 'partial', 'the customer still owes the rest');
+  assert.ok(['partial', 'overdue'].includes(rejected.payment_status), 'the customer still owes the rest (overdue once its due date has passed)');
   assert.throws(() => visas.rejectVisa(db, visa.id, {}), /Only submitted or approved/);
 });
 

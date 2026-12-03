@@ -768,7 +768,7 @@ test('backdated cash deposits are checked against historical and current balance
 
   db.prepare(`
     INSERT INTO journal_entries (entry_date, memo, source_type)
-    VALUES ('2026-12-01', 'Future cash receipt', 'manual')
+    VALUES ('2099-12-01', 'Future cash receipt', 'manual')
   `).run();
   const futureEntryId = Number(db.prepare('SELECT last_insert_rowid() AS id').get().id);
   db.prepare(`
@@ -791,7 +791,7 @@ test('backdated cash deposits are checked against historical and current balance
   );
   assert.throws(
     () => cashDepositService.createDeposit(db, {
-      deposit_date: '2026-12-02',
+      deposit_date: '2099-12-02',
       amount_cents: 150_000,
       from_account_id: cashId,
       to_account_id: bankId,

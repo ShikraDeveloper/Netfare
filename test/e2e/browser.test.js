@@ -92,11 +92,13 @@ function seedListFixtures(dataDir) {
     assert.ok(vendor, 'Demo data should include a vendor');
     assert.ok(account, 'Default chart should include Other Expenses');
 
+    // A year ahead, so an item a test makes (due next month at most) sorts before them.
+    const nextYear = `${new Date().getFullYear() + 1}-12-31`;
     const insertCompliance = db.prepare(`
       INSERT INTO compliance_items
         (name, kind, category, vendor_id, account_id, amount_cents, frequency, next_due_date,
          status, auto_create_bill, reminder_days, notes)
-      VALUES (?, 'filing', 'Other', ?, ?, 10000, 'yearly', '2026-12-31', 'active', 0, 14, 'E2E fixture')
+      VALUES (?, 'filing', 'Other', ?, ?, 10000, 'yearly', ?, 'active', 0, 14, 'E2E fixture')
     `);
     const insertCheque = db.prepare(`
       INSERT INTO post_dated_cheques
@@ -113,7 +115,7 @@ function seedListFixtures(dataDir) {
 
     db.transaction(() => {
       for (let index = 1; index <= 30; index += 1) {
-        insertCompliance.run(`E2E compliance ${index}`, vendor.id, account.id);
+        insertCompliance.run(`E2E compliance ${index}`, vendor.id, account.id, nextYear);
         const day = String((index % 28) + 1).padStart(2, '0');
         insertCheque.run(vendor.id, `E2E-CHQ-${index}`, `2026-11-${day}`, `E2E-REF-${index}`);
       }
