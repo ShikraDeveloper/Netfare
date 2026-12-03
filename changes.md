@@ -1457,6 +1457,14 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 423/423 (the HTTP test now checks that a Dashboard-only user gets no margin, cost or profit field and no bills; the recurring-bill reminder is checked in Things pending), `npm run test:e2e` 65/65.
 
+### Release 1.0.39 — 1446799, tag v1.0.39
+
+**Why:** the owner said "Push aur release".
+
+**What:** the Ledger look (black and white app, black and grey logo and icons, dark top menu icon), theme Auto, the menu regrouped with the DSR in Home, Settings in the account menu, the search icon, dashboard bars with this month's profit for Reports users only, grey avatars, a visa invoice's payment taking its due deposit, the order number for card payments to suppliers and quick expenses, set off and deposit audit fixes, and the desktop window and setup screen in the new colours. Release 1.0.34 deleted so 5 remain; all tags kept.
+
+**Checked:** clean copy: `npm run check` OK, `npm test` 423/423, `npm run test:e2e` 65/65. Release run 47142832881 passed: Mac arm64 and x64 .dmg, Windows .exe and latest.json (version 1.0.39) published, "Smoke test passed" for both builds, `releases/latest` is v1.0.39.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
