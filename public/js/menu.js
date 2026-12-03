@@ -120,7 +120,8 @@ export const MENU_GROUPS = [
     key: 'settings',
     label: 'Settings',
     icon: 'settings',
-    sideOnly: true,
+    // In the account menu (click your name or picture), not in the menu itself; search still finds it.
+    accountMenu: true,
     items: [
       { section: 'settings', href: '#/settings', icon: 'settings', label: 'Settings', keywords: 'Company, users, backups' },
     ],
@@ -164,9 +165,9 @@ export function canOpen(section) {
   return !areas || areas.some((area) => can(area));
 }
 
-export function visibleGroups({ top = false } = {}) {
+export function visibleGroups({ menu = false } = {}) {
   return MENU_GROUPS
-    .filter((group) => !(top && group.sideOnly))
+    .filter((group) => !(menu && group.accountMenu))
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => canOpen(item.section)),
@@ -255,7 +256,7 @@ export function searchButtonHtml(className = 'tn-search') {
 export function buildTopNav(root, { onPassword, onSignOut } = {}) {
   const company = store.settings?.company_name || 'My Company';
   const user = store.user;
-  const groups = visibleGroups({ top: true });
+  const groups = visibleGroups({ menu: true });
   root.innerHTML = `
     <a class="tn-org" href="#/dashboard" title="Home">
       <img class="tn-logo" src="/brand/netfare-icon.svg" alt="" width="30" height="30">
@@ -287,7 +288,6 @@ export function buildTopNav(root, { onPassword, onSignOut } = {}) {
       ${searchButtonHtml()}
       ${newMenuHtml()}
       <div class="tn-tools" data-tools-slot></div>
-      <a class="icon-btn tn-icon" href="#/settings" data-section="settings" aria-label="Settings" title="Settings">${icon('settings', 17)}</a>
       <div class="tn-pop" data-pop="account">
         <button type="button" class="tn-account" aria-expanded="false" aria-haspopup="true" title="Your account"><span aria-hidden="true">${avatar(user?.full_name || company, 30)}</span><span class="sr-only">Your account</span></button>
         <div class="tn-panel tn-panel-account" hidden>
@@ -295,6 +295,7 @@ export function buildTopNav(root, { onPassword, onSignOut } = {}) {
             <strong>${esc(user?.full_name || company)}</strong>
             <small>${esc(user ? `${user.is_admin ? 'Admin' : 'Staff'} · ${company}` : company)}</small>
           </div>
+          <a class="tn-account-item" href="#/settings" data-section="settings">${icon('settings', 15)}<span>Settings</span></a>
           <button type="button" class="tn-account-item" data-account-action="password">${icon('lock', 15)}<span>Change your password</span></button>
           <button type="button" class="tn-account-item" data-account-action="signout">${icon('logout', 15)}<span>Sign out</span></button>
         </div>
@@ -365,7 +366,7 @@ export function markTopNav(section) {
     const active = node.matches(`[data-section="${section}"]`) || Boolean(node.querySelector(`.tn-item[data-section="${section}"]`));
     node.classList.toggle('active', active);
   });
-  document.querySelectorAll('#top-nav .tn-item, #top-nav .tn-link, #top-nav .tn-icon').forEach((node) => {
+  document.querySelectorAll('#top-nav .tn-item, #top-nav .tn-link, #top-nav .tn-account-item[data-section]').forEach((node) => {
     const active = node.dataset.section === section;
     node.classList.toggle('current', active);
     if (active) node.setAttribute('aria-current', 'page');

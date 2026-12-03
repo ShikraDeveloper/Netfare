@@ -2354,7 +2354,7 @@ test('sign-in: the admin adds a staff user in Settings, who signs in without adm
     await guestPage.locator('.company-meta', { hasText: 'Counter Staff' }).waitFor();
     assert.deepEqual(
       await guestPage.locator('#main-nav .nav-item span').allInnerTexts(),
-      ['Dashboard', 'Reminders', 'Bookings', 'Invoices', 'Customer balances', 'Refunds waiting', 'Settings'],
+      ['Dashboard', 'Reminders', 'Bookings', 'Invoices', 'Customer balances', 'Refunds waiting'],
       'the menu shows only screens the user may open (Reminders is open to everyone)',
     );
     const visible = async (selector) => guestPage.locator(selector).evaluateAll((nodes) => nodes.filter((node) => node.offsetParent).length);

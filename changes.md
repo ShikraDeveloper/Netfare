@@ -1347,6 +1347,14 @@ Verification:
 
 **Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail (menu tests updated to the new groups). On the live-copy demo, the top menu was measured at 1600, 1440, 1360, 1359, 1280, 1024 and 920px: the groups never run under Search. The side menu still scrolls a little on a laptop with Banking open.
 
+### Settings moves to the account menu
+
+**Why:** the owner: "setting ko icon pay lay jao jaha avatar pay click kerty hy".
+
+**What:** Settings is no longer a menu group. In the top menu it is the first line of the account menu (click your picture: Settings, Change your password, Sign out), and the separate gear icon is gone. In the side menu it is a gear button at the bottom next to the lock and sign-out buttons. Search still finds Settings (`accountMenu` in menu.js).
+
+**Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail. On the live-copy demo the account menu shows Settings at the top; the side menu's bottom shows the gear (the name is cut a little shorter there).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

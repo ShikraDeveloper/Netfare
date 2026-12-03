@@ -219,7 +219,7 @@ function buildNav() {
     tools.innerHTML = `${searchButtonHtml('side-search')}${newMenuHtml()}`;
     bindPops(tools);
   }
-  nav.innerHTML = visibleGroups().map((group) => {
+  nav.innerHTML = visibleGroups({ menu: true }).map((group) => {
     if (group.items.length === 1) return `<div class="nav-group nav-group-single" data-nav-group="${group.key}">${navItemsHtml(group)}</div>`;
     const collapsed = state[group.key] ?? Boolean(group.collapsed);
     return `
@@ -350,6 +350,7 @@ function updateSidebarFooter() {
         <span>${esc(user ? `${user.is_admin ? 'Admin' : 'Staff'} · ${name}` : 'Local ledger · v1.0')}</span>
       </div>
       <div class="company-actions">
+        <a class="icon-btn" href="#/settings" data-section="settings" aria-label="Settings" title="Settings">${icon('settings', 16)}</a>
         <button type="button" class="icon-btn" data-account="password" aria-label="Change your password" title="Change your password">${icon('lock', 16)}</button>
         <button type="button" class="icon-btn" data-account="signout" aria-label="Sign out" title="Sign out">${icon('logout', 16)}</button>
       </div>
