@@ -1,7 +1,7 @@
 {
   "name": "netfare-desktop",
   "productName": "Netfare",
-  "version": "1.0.38",
+  "version": "1.0.39",
   "private": true,
   "license": "MIT",
   "description": "Netfare desktop app: invoicing and books for non-IATA travel agencies",
