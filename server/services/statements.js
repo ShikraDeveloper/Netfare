@@ -100,6 +100,12 @@ function supplierPaymentShares(db, supplierPaymentId) {
   `).all(supplierPaymentId));
 }
 
+// What a supplier credit was for, from its note: the first line on the line, the rest under it.
+function creditNote(notes) {
+  const [note = '', ...more] = String(notes || '').split('\n').map((line) => line.trim().replace(/,$/, '')).filter(Boolean);
+  return { note, note_detail: more.join(' · ') };
+}
+
 // The bills a supplier credit was used on (an undone use is deleted).
 function supplierCreditShares(db, creditId) {
   return billShares(db, db.prepare(`
@@ -497,13 +503,9 @@ function vendorTransactions(db, vendorId) {
       };
     }
     if (row.kind === 'supplier_credit') {
-      // What the credit was for, from its note: the first line on the line, the rest under it.
-      const [note = '', ...more] = String(db.prepare('SELECT notes FROM supplier_credit_notes WHERE id = ?').get(row.id)?.notes || '')
-        .split('\n').map((line) => line.trim().replace(/,$/, '')).filter(Boolean);
       return {
         ...row,
-        note,
-        note_detail: more.join(' · '),
+        ...creditNote(db.prepare('SELECT notes FROM supplier_credit_notes WHERE id = ?').get(row.id)?.notes),
         paid: supplierCreditShares(db, row.id),
         description: `Supplier credit ${row.reference}${row.related ? ` · ${row.related}` : ''}`,
         debit_cents: row.amount_cents,
@@ -737,6 +739,8 @@ module.exports = {
   billDetails,
   topupUses,
   supplierPaymentShares,
+  supplierCreditShares,
+  creditNote,
   customerStatement(db, customerId, range = {}) {
     return buildStatement(db, { kind: 'customer', partyId: Number(customerId), ...range });
   },

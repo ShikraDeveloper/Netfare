@@ -234,6 +234,11 @@ function creditPortalLedger(db, portal, options = {}) {
       lines: linesByEntry.get(application.journal_entry_id) || [],
     })),
     ...supplierCredits.map((credit) => ({
+      // Its money is on the "applied" lines; this line says what it was and how much is used.
+      ...require('../statements').creditNote(credit.notes),
+      amount_cents: credit.amount_cents,
+      unused_cents: Math.max(0, credit.amount_cents - credit.applied_cents - credit.refunded_cents - credit.portal_settled_cents),
+      paid: require('../statements').supplierCreditShares(db, credit.id),
       key: `supplier-credit-${credit.id}`,
       kind: 'supplier_credit',
       date: credit.credit_date,

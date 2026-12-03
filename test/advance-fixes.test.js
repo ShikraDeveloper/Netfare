@@ -173,4 +173,11 @@ test("a supplier credit's note shows on the supplier statement", () => {
   assert.equal(line.note, 'mateen begum aziz hussain ahmed');
   assert.equal(line.note_detail, 'India, U7337816 · REFUNDED');
   assert.deepEqual(line.paid.map((use) => [use.number, use.amount_cents, use.part]), [[bill.number, 97_000, true]], 'the bill it was adjusted on');
+
+  // The credit portal's ledger: the credit's own line says what it was, its use and the bill; no money on it.
+  const portals = require('../server/services/portals');
+  const portal = portals.createPortal(db, { name: 'Old Deposit Portal', portal_type: 'visa_agent', settlement: 'credit', vendor_id: vendor });
+  const row = portals.portalLedger(db, portal.id, { from: '2026-11-01' }).rows.find((r) => r.kind === 'supplier_credit');
+  assert.deepEqual([row.note, row.amount_cents, row.unused_cents, row.debit_cents, row.credit_cents], ['mateen begum aziz hussain ahmed', 97_000, 0, 0, 0]);
+  assert.deepEqual(row.paid.map((use) => use.number), [bill.number]);
 });

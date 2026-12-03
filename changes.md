@@ -1225,6 +1225,16 @@ Verification:
   - Known limit: a statement for an earlier period also shows parts paid after it.
 - **Checked:** `npm run check`. `npm test` 418 of 418; the parts test in `test/set-offs.test.js` now also checks the statement. `npm run test:e2e` 63 of 63.
 
+### Credit portal ledger: a supplier credit's line says what it was and where it went
+
+- **Why:** On the HolidaySpace portal page, the "Supplier credit issued" line had blank debit and credit columns, so the credit looked like it was not showing. The owner said "abi b credit show nai hota", chose "Amount aur bills dikhao", and approved the mockup ("Haan, bana do").
+- **What:**
+  - The line now reads "Supplier credit · <first line of its note>". Below it: the amount and how much is used ("AED 970.00 · used in full", or "450.00 used · 520.00 not used yet") and the rest of the note.
+  - A "2 bills ▸" list shows each bill it adjusted, as on the supplier statement. It opens with Details and is always printed.
+  - The debit and credit columns stay blank on purpose. The money is on the "Supplier credit applied" lines, so the balance does not change.
+  - The note split moved into one helper (`creditNote` in statements.js), used by both the supplier statement and the portal ledger.
+- **Checked:** `npm run check`. `npm test` 418 of 418; the supplier credit test in `test/advance-fixes.test.js` now also checks the credit portal's ledger line. `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
