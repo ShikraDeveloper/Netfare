@@ -161,6 +161,12 @@ test('an owed deposit paid in parts: 170 by set off, the rest from the bank, and
   assert.throws(() => deposits.receiveDeposit(db, deposit.id, { account_id: bank.id }), /already received/);
   checksMatch();
 
+  // The customer statement names the deposit under its visa line, with each part.
+  const line = require('../server/services/statements').customerStatement(db, customerId).transactions.find((row) => row.kind === 'invoice' && row.id === invoiceId);
+  const named = line.visa.deposits.find((d) => d.number === dueOf().number);
+  assert.deepEqual(named.steps.map((step) => [step.amount_cents, step.method.split(' · ')[0]]), [[17_000, 'Set off'], [187_000, 'Bank transfer']]);
+  assert.equal(named.due_cents, 0);
+
   // Voiding the set off puts only its 170 back; the bank part stays.
   supplierPayments.voidSupplierPayment(db, spay.id, { remarks: 'undo set off' });
   assert.deepEqual([dueOf().owed_cents, dueOf().is_due], [17_000, 1]);

@@ -12,6 +12,16 @@ function documentList(numbers) {
   return numbers.map((number, i) => (i ? shortRef(number).replace(/^[A-Z]+-/, '') : shortRef(number))).join(', ');
 }
 
+// A customer's deposit: received in one go, or each part and what is still due.
+function depositPaid(deposit) {
+  const { steps, amount_cents: amount, due_cents: due } = deposit;
+  const when = (date) => fmtDate(date, { short: true });
+  const parts = steps.length === 1 && steps[0].amount_cents === amount
+    ? [`received ${when(steps[0].date)}`]
+    : steps.map((s) => `${fmtMoney(s.amount_cents)} ${s.method}, ${when(s.date)}`);
+  return [...parts, due ? `${fmtMoney(due)} due` : ''].filter(Boolean).join(' · ') || 'not received yet';
+}
+
 export function particulars(row, kind) {
   const { booking, visa } = row;
   const customer = kind === 'vendor' ? row.customer_name : '';
@@ -27,7 +37,7 @@ export function particulars(row, kind) {
     const list = [
       ...(folded.length ? [{ text: 'Visa', detail: fmtMoney(row.visa_amount_cents) }] : []),
       ...folded.map((d) => ({ text: `+ Security deposit ${d.number}`, detail: `${fmtMoney(d.amount_cents)} · ${fmtDate(d.date, { short: true })}` })),
-      ...other.map((d) => ({ text: `Security deposit ${d.number}`, detail: `${fmtMoney(d.amount_cents)} · ${d.bill_number ? `on account, ${d.bill_number}` : d.method || 'paid'}` })),
+      ...other.map((d) => ({ text: `Security deposit ${d.number}`, detail: `${fmtMoney(d.amount_cents)} · ${d.steps ? depositPaid(d) : d.bill_number ? `on account, ${d.bill_number}` : d.method || 'paid'}` })),
     ];
     return {
       top: [visa.applicant_name, visa.nationality],

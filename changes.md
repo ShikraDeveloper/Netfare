@@ -1215,6 +1215,16 @@ Verification:
   - Voiding one part (the set off, or the receipt) puts only that part back as owed. Another part paid later no longer blocks it.
 - **Checked:** `npm run check`. `npm test` 418 of 418; a new test in `test/set-offs.test.js` runs Mohsan's case end to end with the Reconcile checks. `npm run test:e2e` 63 of 63.
 
+### Customer statement: each visa's deposit under its applicant
+
+- **Why:** The owner asked: "customer statement me applicant list k sath hi anna chaiye deposit ref k sath right ?". The mockup was approved ("Haan, bana do").
+- **What:**
+  - A visa invoice line on the customer statement now lists its security deposit under the applicant ("1 deposit ▸"): its SD number and amount. Then either "received <date>", or each part with how and when it was paid, and anything still due. For example, SD-2026-0004: "170.00 Set off · Al Toyor Travel, Dec 3 · 1,870.00 Bank transfer, Dec 3".
+  - The list opens with Details and is always printed, like the other lists.
+  - It is information only. The deposit stays out of the debit, credit and balance columns, because it is the customer's money and not a sale. The "Security deposits held for you" section below is unchanged.
+  - Known limit: a statement for an earlier period also shows parts paid after it.
+- **Checked:** `npm run check`. `npm test` 418 of 418; the parts test in `test/set-offs.test.js` now also checks the statement. `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

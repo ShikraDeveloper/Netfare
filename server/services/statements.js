@@ -336,11 +336,22 @@ function customerTransactions(db, customerId) {
     JOIN visa_applications v ON v.id = i.visa_id
     WHERE i.customer_id = ? AND ${ON_STATEMENT} AND i.visa_id IS NOT NULL
   `).all(customerId);
+  // Each visa's security deposit is named under its applicant, with how it was
+  // paid. Info only: a deposit is the customer's money, not part of this balance.
+  // shortcut: shows every step to date, also on a statement for an earlier period; filter by the period if that confuses anyone.
+  const depositsByVisa = new Map();
+  for (const deposit of require('./visa-deposits').listDeposits(db, { customer_id: customerId })) {
+    if (deposit.voided_at) continue;
+    const steps = deposit.events.filter((e) => e.event_type === 'collect' && !e.voided_at)
+      .map((e) => ({ amount_cents: e.amount_cents, date: e.event_date, method: e.method }));
+    if (!depositsByVisa.has(deposit.visa_id)) depositsByVisa.set(deposit.visa_id, []);
+    depositsByVisa.get(deposit.visa_id).push({ number: deposit.number, amount_cents: deposit.amount_cents, due_cents: deposit.due_cents, steps });
+  }
   for (const visa of visaRows) {
     // Statements are sent to the customer: mask the passport number and leave
     // out the date of birth.
     const { invoice_id: invoiceId, passport_number: passportNumber, ...details } = visa;
-    visasByInvoice.set(invoiceId, { ...details, passport_masked: maskPassport(passportNumber) });
+    visasByInvoice.set(invoiceId, { ...details, passport_masked: maskPassport(passportNumber), deposits: depositsByVisa.get(visa.id) || [] });
   }
 
   // Invoices for someone other than the customer name that person too.
