@@ -570,6 +570,10 @@ function deleteBillPayment(db, paymentId, payload = {}) {
     if (refundCount > 0) {
       throw bad('This payment has refunds. Void the refunds before voiding the payment.');
     }
+    if (payment.supplier_payment_id && require('./supplier-payments').isSetOff(db, payment.payment_account_id)) {
+      const whole = db.prepare('SELECT number FROM supplier_payments WHERE id = ?').get(payment.supplier_payment_id);
+      throw bad(`This bill was cleared in set off ${whole.number}. Void ${whole.number} instead (it undoes both sides).`);
+    }
     chequeService.unlinkPayment(db, paymentId);
     let voidEntryId = null;
     if (payment.supplier_payment_id) {

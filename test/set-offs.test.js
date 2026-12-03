@@ -1,0 +1,126 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { test, after } = require('node:test');
+
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerly-set-offs-test-'));
+process.env.LEDGERLY_DATA_DIR = tempDir;
+
+const db = require('../server/db');
+const visaService = require('../server/services/visas');
+const deposits = require('../server/services/visa-deposits');
+const bills = require('../server/services/bills');
+const advances = require('../server/services/advances');
+const supplierPayments = require('../server/services/supplier-payments');
+const reconciliation = require('../server/services/reconciliation');
+const { createSetOff } = require('../server/services/set-offs');
+const { dailySales } = require('../server/services/reports/daily-sales');
+
+after(() => {
+  try { db.close(); } catch { /* ignore */ }
+  fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+const account = (code) => db.prepare('SELECT * FROM accounts WHERE code = ?').get(code);
+const balance = (code) => db.prepare(`
+  SELECT COALESCE(SUM(l.debit_cents - l.credit_cents), 0) AS total
+  FROM journal_lines l JOIN accounts a ON a.id = l.account_id WHERE a.code = ?
+`).get(code).total;
+const day = new Date().toLocaleDateString('en-CA');
+
+const customerId = Number(db.prepare("INSERT INTO customers (name) VALUES ('Mohsan Test')").run().lastInsertRowid);
+const agentId = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Visa Agent')").run().lastInsertRowid);
+const travelId = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Toyor Test Travel')").run().lastInsertRowid);
+
+// Like Mohsan Ashraf: a visa invoice of 1,030 open, and a 2,040 deposit sent to the agent that he still owes.
+function owingCustomer() {
+  const visa = visaService.createVisaGroup(db, {
+    customer_id: customerId, application_date: day, destination_country: 'UAE', deposit: { not_received: true },
+    applicants: [{ applicant_name: 'Aisha Test', deposit_cents: 204_000, sale_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 103_000, account_id: account('4320').id }] }],
+  }).applications[0];
+  const invoiceId = visaService.submitVisa(db, visa.id).invoice_id;
+  const deposit = deposits.payToSupplier(db, visa.deposits[0].id, { vendor_id: agentId, on_account: true });
+  return { invoiceId, deposit };
+}
+
+function travelBill(amount) {
+  return bills.createBill(db, {
+    vendor_id: travelId, bill_date: day, due_date: day, status: 'received',
+    items: [{ description: 'Air ticket', quantity: 1, unit_price_cents: amount, account_id: account('5000').id }],
+  });
+}
+
+function checksMatch() {
+  const checks = reconciliation.reconciliationSummary(db).checks;
+  for (const key of ['receivables', 'payables', 'deposits_due', 'visa_deposits', 'trial_balance']) {
+    const check = checks.find((item) => item.key === key);
+    if (check) assert.equal(check.matched, true, `${key} matches (${check.ledger_cents} vs ${check.documents_cents})`);
+  }
+}
+
+test('a set off clears his invoice and deposit against our bill, with no cash or bank, and voids as one', () => {
+  const { invoiceId, deposit } = owingCustomer();
+  const bill = travelBill(350_000);
+  const before = { bank: balance('1010'), cash: balance('1000'), ar: balance('1100'), ap: balance('2000'), owed: balance('1160') };
+  const payload = {
+    customer_id: customerId, vendor_id: travelId, date: day, amount_cents: 307_000,
+    invoices: [{ invoice_id: invoiceId, amount_cents: 103_000 }], deposits: [deposit.id],
+    bills: [{ bill_id: bill.id, amount_cents: 307_000 }],
+  };
+  assert.throws(() => createSetOff(db, { ...payload, amount_cents: 300_000, bills: [{ bill_id: bill.id, amount_cents: 300_000 }] }), /adds up to 3070.00/);
+
+  const { supplier_payment: spay, receipt } = createSetOff(db, payload);
+  assert.equal(balance('1050'), 0, 'clearing back at zero');
+  assert.deepEqual([balance('1010') - before.bank, balance('1000') - before.cash], [0, 0], 'no money moved');
+  assert.deepEqual([balance('1100') - before.ar, balance('2000') - before.ap, balance('1160') - before.owed], [-103_000, 307_000, -204_000]);
+  assert.equal(db.prepare('SELECT amount_paid_cents FROM invoices WHERE id = ?').get(invoiceId).amount_paid_cents, 103_000);
+  assert.equal(bills.getBill(db, bill.id).balance_cents, 43_000, 'we still owe 430');
+  assert.equal(deposits.getDeposit(db, deposit.id).owed_cents, 0, 'deposit paid by the set off');
+  assert.match(receipt.method, /^Set off · Toyor Test Travel/);
+  assert.match(spay.method, /^Set off · Mohsan Test/);
+  checksMatch();
+
+  const dsr = dailySales(db, day, day);
+  assert.ok(!dsr.sections.collections.some((row) => row.number === receipt.invoices[0]?.payment_number || row.number === deposit.number), 'not money received');
+
+  // One side alone cannot be undone.
+  const share = db.prepare('SELECT id FROM bill_payments WHERE supplier_payment_id = ?').get(spay.id);
+  assert.throws(() => bills.deleteBillPayment(db, share.id, {}), new RegExp(`Void ${spay.number} instead`));
+  assert.throws(() => deposits.voidLastEvent(db, deposit.id, { remarks: 'x' }), /set off/);
+
+  // Voiding the receipt voids the supplier payment too.
+  advances.voidAdvance(db, receipt.id, { remarks: 'wrong set off' });
+  assert.equal(supplierPayments.getSupplierPayment(db, spay.id).status, 'void');
+  assert.equal(balance('1050'), 0);
+  assert.deepEqual([balance('1100') - before.ar, balance('2000') - before.ap, balance('1160') - before.owed], [0, 0, 0]);
+  assert.equal(bills.getBill(db, bill.id).balance_cents, 350_000);
+  assert.equal(deposits.getDeposit(db, deposit.id).owed_cents, 204_000, 'deposit owed again');
+  checksMatch();
+});
+
+test('a deposit-only set off voids from the supplier payment; a deposit not with the supplier is refused', () => {
+  const { deposit } = owingCustomer();
+  const bill = travelBill(204_000);
+  const { supplier_payment: spay, receipt } = createSetOff(db, {
+    customer_id: customerId, vendor_id: travelId, date: day, amount_cents: 204_000,
+    deposits: [deposit.id], bills: [{ bill_id: bill.id, amount_cents: 204_000 }],
+  });
+  assert.equal(receipt.id, null, 'no receipt: only a deposit');
+  assert.equal(deposits.getDeposit(db, deposit.id).owed_cents, 0);
+  supplierPayments.voidSupplierPayment(db, spay.id, { remarks: 'undo' });
+  assert.equal(deposits.getDeposit(db, deposit.id).owed_cents, 204_000);
+  assert.equal(balance('1050'), 0);
+
+  const kept = visaService.createVisaGroup(db, {
+    customer_id: customerId, application_date: day, destination_country: 'UAE', deposit: { not_received: true },
+    applicants: [{ applicant_name: 'Still Here', deposit_cents: 50_000, sale_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 10_000, account_id: account('4320').id }] }],
+  }).applications[0].deposits[0];
+  assert.throws(() => createSetOff(db, {
+    customer_id: customerId, vendor_id: travelId, date: day, amount_cents: 50_000,
+    deposits: [kept.id], bills: [{ bill_id: bill.id, amount_cents: 50_000 }],
+  }), /not with the supplier yet/);
+  assert.equal(balance('1050'), 0, 'nothing left behind by the refused set off');
+});

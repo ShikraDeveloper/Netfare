@@ -9,6 +9,8 @@ const FEE_CODES = new Set(['4300', '4310']);
 // Payment methods as the counter counts them.
 function modeOf(method) {
   const value = String(method || '').toLowerCase();
+  // "Set off · <name>": no money, whatever the name says.
+  if (value.startsWith('set off')) return 'other';
   if (value.includes('cash')) return 'cash';
   if (value.includes('card') || value.includes('payment link')) return 'card';
   if (value.includes('bank') || value.includes('cheque') || value.includes('check') || value.includes('transfer')) return 'bank';
@@ -111,6 +113,7 @@ function dsrSections(db, start, end, items) {
     JOIN customers c ON c.id = d.customer_id
     JOIN visa_applications v ON v.id = d.visa_id
     WHERE e.event_type = 'collect' AND ${liveEvent} AND e.event_date >= ? AND e.event_date <= ?
+      AND COALESCE((SELECT code FROM accounts WHERE id = e.account_id), '') <> '1050'
     ORDER BY e.event_date, e.id
   `).all(end, start, end);
   const depositIds = new Set(depositRows.map((row) => row.id));
@@ -246,6 +249,8 @@ function dsrSections(db, start, end, items) {
       JOIN invoices i ON i.id = p.invoice_id
       JOIN customers c ON c.id = p.customer_id
       WHERE ${livePayment('p')} AND (p.advance_id IS NULL OR p.from_receipt = 1)
+        -- A set off brought no money in.
+        AND COALESCE((SELECT code FROM accounts WHERE id = p.deposit_account_id), '') <> '1050'
         AND p.payment_date >= ? AND p.payment_date <= ?
         ${saleIds.length ? `AND p.invoice_id NOT IN (${placeholders})` : ''}
     `).all(end, start, end, ...saleIds).map((row) => ({

@@ -9,7 +9,7 @@
 const { bad, notFound, optionalStr, cents, dateISO, todayISO, notFuture } = require('../util');
 const workflows = require('../workflows');
 const {
-  systemAccount, isCashAccount, bankChargesCents, bankChargeLines, postEntry, billBalanceCents,
+  systemAccount, isCashAccount, bankChargesCents, bankChargeLines, postEntry, billBalanceCents, SYSTEM_CODES,
 } = require('../accounting');
 const { allocateNumber } = require('./numbering');
 const { markCreated } = require('../created-by');
@@ -19,7 +19,7 @@ const audit = require('./audit');
  * @param {any} db
  * @param {Record<string, any>} [payload]
  */
-function paySupplier(db, payload = {}) {
+function paySupplier(db, payload = {}, { setOff = false } = {}) {
   return db.transaction(() => {
     const vendor = db.prepare('SELECT * FROM vendors WHERE id = ?').get(Number(payload.vendor_id));
     if (!vendor) throw bad('Choose a supplier');
@@ -27,7 +27,8 @@ function paySupplier(db, payload = {}) {
     const date = notFuture(dateISO(payload.payment_date || todayISO(), 'Payment date'), 'Payment date');
     const amount = cents(payload.amount_cents, 'Amount paid', { min: 1 });
     const account = db.prepare('SELECT * FROM accounts WHERE id = ?').get(Number(payload.payment_account_id));
-    if (!account || !account.is_active || !isCashAccount(account)) throw bad('Choose the cash or bank account it was paid from');
+    const outOfSetOff = setOff && account?.code === SYSTEM_CODES.SET_OFF;
+    if (!account || !account.is_active || (!isCashAccount(account) && !outOfSetOff)) throw bad('Choose the cash or bank account it was paid from');
     const method = optionalStr(payload.method, 'Payment method', 100) || 'Bank transfer';
     if (['Cheque', 'Check'].includes(method)) throw bad('Record a cheque on each bill, so the cheque can be matched');
     const reference = optionalStr(payload.reference, 'Reference', 200);
@@ -164,6 +165,9 @@ function voidSupplierPayment(db, id, payload = {}) {
       SELECT COUNT(*) AS c FROM refunds WHERE status = 'paid' AND bill_payment_id IN (${shares.map(() => '?').join(',')})
     `).get(...shares.map((share) => share.id)).c;
     if (refunded) throw bad('A bill in this payment has a refund. Void the refund first.');
+    // A set off: the customer's side goes too (its receipt, or the deposits it cleared).
+    if (payment.set_off_advance_id) require('./advances').voidAdvance(db, payment.set_off_advance_id, payload, { fromSetOff: true });
+    else if (isSetOff(db, payment.payment_account_id)) require('./visa-deposits').undoReceivedWith(db, payment.number, optionalStr(payload.remarks ?? payload.reason ?? '', 'Void remarks', 2000));
 
     // The bank gets back what is still on bills, and the charges.
     const ap = systemAccount(db, '2000', 'Trade Payables');
@@ -200,4 +204,8 @@ function voidSupplierPayment(db, id, payload = {}) {
   })();
 }
 
-module.exports = { paySupplier, getSupplierPayment, voidSupplierPayment, reverseShare };
+function isSetOff(db, accountId) {
+  return db.prepare('SELECT code FROM accounts WHERE id = ?').get(accountId)?.code === SYSTEM_CODES.SET_OFF;
+}
+
+module.exports = { paySupplier, getSupplierPayment, voidSupplierPayment, reverseShare, isSetOff };

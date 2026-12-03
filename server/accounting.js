@@ -22,6 +22,8 @@ const SYSTEM_CODES = {
   BANK_CHARGES: '6700',
   CARD_FEES: '6710',
   CARD_CLEARING: '1030',
+  // A set off (customer who is also a supplier): in and out in one go, so always back at zero.
+  SET_OFF: '1050',
 };
 
 // Accounts that are maintained by a subledger. Manual journals may not post
@@ -37,6 +39,7 @@ const CONTROL_ACCOUNT_CODES = new Set([
   SYSTEM_CODES.DEPOSITS_WITH_SUPPLIERS,
   SYSTEM_CODES.VISA_DEPOSITS,
   SYSTEM_CODES.CARD_CLEARING,
+  SYSTEM_CODES.SET_OFF,
 ]);
 
 function getSettings(db) {

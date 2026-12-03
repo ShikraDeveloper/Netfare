@@ -230,7 +230,7 @@ function postCollect(db, deposit, visa, date, account, payload) {
 
 // A deposit marked "not received yet" is paid by the customer: in full, on its own
 // or together with invoices from Receive payment.
-function receiveDeposit(db, id, payload = {}) {
+function receiveDeposit(db, id, payload = {}, { setOff = false } = {}) {
   return db.transaction(() => {
     const deposit = getDeposit(db, id);
     if (deposit.voided_at) throw bad('This deposit is void');
@@ -240,7 +240,11 @@ function receiveDeposit(db, id, payload = {}) {
       throw bad(`${visa.number} is ${visa.status}: drop deposit ${deposit.number} with the void button instead of receiving it`);
     }
     const date = notFuture(eventDate(deposit, payload.event_date, 'Date received'), 'Date received');
-    const account = cashAccount(db, payload.account_id, 'account the deposit was received into');
+    // A set off clears only a deposit already with the supplier (owed, 1160).
+    if (setOff && !deposit.due_entry_id) throw bad(`Deposit ${deposit.number} is not with the supplier yet. Receive it on the visa's deposit card.`);
+    const account = setOff
+      ? systemAccount(db, SYSTEM_CODES.SET_OFF, 'Set-off Clearing')
+      : cashAccount(db, payload.account_id, 'account the deposit was received into');
     if (deposit.due_entry_id) {
       const sentOn = db.prepare('SELECT entry_date FROM journal_entries WHERE id = ?').get(deposit.due_entry_id).entry_date;
       if (date < sentOn) throw bad(`Date received cannot be before ${sentOn}, when deposit ${deposit.number} went to the supplier`);
@@ -626,6 +630,9 @@ function voidLastEvent(db, id, payload = {}) {
     const remarks = optionalStr(payload.remarks, 'Remarks', 2000);
     if (!remarks) throw bad('Enter the reason for the void');
     const last = deposit.events.filter((event) => !event.voided_at).at(-1);
+    if (last?.event_type === 'collect' && last.account_id === systemAccount(db, SYSTEM_CODES.SET_OFF, 'Set-off Clearing').id) {
+      throw bad(`Deposit ${deposit.number} was cleared in set off ${last.reference}. Void that supplier payment or receipt instead (it undoes both sides).`);
+    }
     if (!last && deposit.is_due) {
       // Not received yet: only what the customer owed was posted, if anything.
       if (deposit.due_entry_id) {

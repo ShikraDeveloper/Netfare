@@ -11,7 +11,7 @@ const {
   notFuture,
 } = require('../util');
 const {
-  systemAccount, isCashAccount, postEntry, reverseEntry, bankChargesCents, bankChargeLines,
+  systemAccount, isCashAccount, postEntry, reverseEntry, bankChargesCents, bankChargeLines, SYSTEM_CODES,
 } = require('../accounting');
 const { markCreated } = require('../created-by');
 const { allocateNumber } = require('./numbering');
@@ -102,7 +102,7 @@ function listAdvances(db, { customer_id, booking_id, visa_id, status } = {}) {
 // A receipt (receivePayment) pays its invoice shares in the same entry:
 // bank in, Trade Receivables out for each share, and only what is left over
 // as the customer's advance.
-function createAdvance(db, payload, { receipt = false, shares = [] } = {}) {
+function createAdvance(db, payload, { receipt = false, shares = [], setOff = false } = {}) {
   return db.transaction(() => {
     const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(Number(payload.customer_id));
     if (!customer) throw bad('Choose a customer');
@@ -132,7 +132,8 @@ function createAdvance(db, payload, { receipt = false, shares = [] } = {}) {
     // A customer's old deposit that a supplier gave back to us (held in 1200
     // Prepayments) can go on their account as an advance: no money moves.
     const fromPrepayment = account.code === '1200' && !receipt;
-    if (!isCashAccount(account) && !fromPrepayment) throw bad('Deposit account must be an active cash or bank account');
+    const intoSetOff = setOff && receipt && account.code === SYSTEM_CODES.SET_OFF;
+    if (!isCashAccount(account) && !fromPrepayment && !intoSetOff) throw bad('Deposit account must be an active cash or bank account');
     if (fromPrepayment && Number(payload.bank_charges_cents)) throw bad('No bank charges on an advance from an old deposit');
 
     const advancesAccount = systemAccount(db, ADVANCE_ACCOUNT, 'Contract Liabilities (Customer Advances)');
@@ -328,11 +329,17 @@ function refundAdvance(db, id, payload = {}) {
   })();
 }
 
-function voidAdvance(db, id, payload = {}) {
+function voidAdvance(db, id, payload = {}, { fromSetOff = false } = {}) {
   return db.transaction(() => {
     const advance = db.prepare('SELECT * FROM customer_advances WHERE id = ?').get(id);
     if (!advance) throw notFound('Advance not found');
     if (advance.voided_at) throw bad('This advance is already void');
+    // A set off's receipt goes with its supplier payment: voiding one voids both.
+    const setOff = fromSetOff ? null : db.prepare("SELECT id FROM supplier_payments WHERE set_off_advance_id = ? AND status <> 'void'").get(advance.id);
+    if (setOff) {
+      require('./supplier-payments').voidSupplierPayment(db, setOff.id, payload);
+      return getAdvance(db, advance.id);
+    }
     const keptFrom = db.prepare(`
       SELECT i.number FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.kept_advance_id = ?
     `).get(advance.id);
@@ -411,7 +418,7 @@ function voidAdvance(db, id, payload = {}) {
 // entry for the full amount, shared out over the chosen invoices (or the
 // oldest first). Anything left stays as the customer's advance. Voiding the
 // receipt undoes every share.
-function receivePayment(db, payload = {}) {
+function receivePayment(db, payload = {}, { setOff = false } = {}) {
   return db.transaction(() => {
     const customerId = Number(payload.customer_id);
     const date = notFuture(dateISO(payload.receipt_date || todayISO(), 'Date received'), 'Date received');
@@ -472,11 +479,11 @@ function receivePayment(db, payload = {}) {
       reference: payload.reference,
       deposit_account_id: payload.deposit_account_id,
       bank_charges_cents: payload.bank_charges_cents,
-    }, { receipt: true, shares }) : null;
+    }, { receipt: true, shares, setOff }) : null;
     const received = deposits.map((deposit) => visaDeposits.receiveDeposit(db, deposit.id, {
       event_date: date, account_id: payload.deposit_account_id, method: payload.method,
       reference: receipt ? receipt.number : payload.reference,
-    }));
+    }, { setOff }));
     const deposited = received.map((d) => ({ id: d.id, number: d.number, amount_cents: d.amount_cents, visa_number: d.visa_number, applicant_name: d.applicant_name }));
     return receipt ? { ...getReceipt(db, receipt.id), deposits: deposited } : { id: null, number: null, invoices: [], deposits: deposited };
   })();

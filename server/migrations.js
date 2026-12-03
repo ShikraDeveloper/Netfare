@@ -218,6 +218,8 @@ ensureColumn('payments', 'kept_advance_id', 'INTEGER REFERENCES customer_advance
 // A due deposit sent to the supplier before the customer paid: Dr 1160 / Cr 2600.
 ensureColumn('visa_deposits', 'due_entry_id', 'INTEGER REFERENCES journal_entries(id)');
 ensureColumn('settings', 'next_card_settlement_number', 'INTEGER NOT NULL DEFAULT 1');
+// A set off: the supplier payment (out of 1050) and the customer receipt (into 1050) it was made with.
+ensureColumn('supplier_payments', 'set_off_advance_id', 'INTEGER REFERENCES customer_advances(id)');
 // A gateway's payment link for an invoice, shared with the invoice.
 ensureColumn('invoices', 'payment_link', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('post_dated_cheques', 'anchor_date', 'TEXT');

@@ -180,6 +180,7 @@ function canViewArea(user, area) {
 module.exports = {
   AREAS,
   AREA_KEYS,
+  canEdit,
   canViewArea,
   cleanPermissions,
   parsePermissions,

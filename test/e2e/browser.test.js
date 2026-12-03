@@ -2915,6 +2915,43 @@ test('a group booking on the statement: first name +3, its passengers open under
   assertNoConsoleErrors();
 });
 
+test('a customer who is also a supplier: Set off clears an invoice against a bill with no cash, on both statements', async () => {
+  const accounts = await getJson(baseUrl, '/api/accounts');
+  const code = (value) => accounts.find((row) => row.code === value).id;
+  const today = new Date().toLocaleDateString('en-CA');
+  const stamp = Date.now();
+  const customer = await postJson(baseUrl, '/api/customers', { name: `Setoff Customer ${stamp}` });
+  const vendor = await postJson(baseUrl, '/api/vendors', { name: `Setoff Travel ${stamp}` });
+  const invoice = await postJson(baseUrl, '/api/invoices', {
+    customer_id: customer.id, issue_date: today, status: 'sent',
+    items: [{ description: 'Visa', quantity: 1, unit_price_cents: 103_000, account_id: code('4300') }],
+  });
+  const bill = await postJson(baseUrl, '/api/bills', {
+    vendor_id: vendor.id, bill_date: today, due_date: today, status: 'received',
+    items: [{ description: 'Air ticket', quantity: 1, unit_price_cents: 150_000, account_id: code('5000') }],
+  });
+  const cashBefore = (await getJson(baseUrl, '/api/accounts')).filter((row) => row.is_cash).map((row) => row.balance_cents);
+
+  await openRoute(`/customer-balances/${customer.id}`);
+  await clickPageAction('[data-action="set-off"]');
+  const dialog = page.locator('[role="dialog"]');
+  await dialog.locator('#so-vendor').selectOption(String(vendor.id));
+  await dialog.locator(`[data-bill-share="${bill.id}"]`).waitFor();
+  assert.equal(await dialog.locator(`[data-bill-share="${bill.id}"]`).inputValue(), '1030.00', 'the bill takes what the customer owes');
+  await dialog.locator('[data-submit]').click();
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+
+  assert.equal((await getJson(baseUrl, `/api/invoices/${invoice.id}`)).balance_cents, 0);
+  assert.equal((await getJson(baseUrl, `/api/bills/${bill.id}`)).balance_cents, 47_000, 'we still owe 470');
+  const cashAfter = (await getJson(baseUrl, '/api/accounts')).filter((row) => row.is_cash).map((row) => row.balance_cents);
+  assert.deepEqual(cashAfter, cashBefore, 'no cash or bank moved');
+  const customerLines = (await getJson(baseUrl, `/api/customers/${customer.id}/statement`)).transactions;
+  assert.ok(customerLines.some((row) => row.kind === 'receipt' && /^Set off · Setoff Travel/.test(row.method)), 'on the customer statement');
+  const supplierLines = (await getJson(baseUrl, `/api/vendors/${vendor.id}/statement`)).transactions;
+  assert.ok(supplierLines.some((row) => row.kind === 'supplier_payment' && /^Set off · Setoff Customer/.test(row.method)), 'on the supplier statement');
+  assertNoConsoleErrors();
+});
+
 test('the Details switch hides or shows the second line of each statement line, and is remembered', async () => {
   const customers = await getJson(baseUrl, '/api/customers');
   const owing = customers.find((row) => row.outstanding_cents > 0);

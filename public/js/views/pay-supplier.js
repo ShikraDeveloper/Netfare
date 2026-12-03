@@ -11,7 +11,7 @@ import { depositAccounts } from './job-modals.js';
 const METHODS = ['Bank transfer', 'Cash', 'Credit card', 'Other'];
 
 // The supplier's open bills, each named as on the supplier statement.
-async function openBills(vendorId) {
+export async function openBills(vendorId) {
   const [list, statement] = await Promise.all([
     api.get('/bills', { status: 'outstanding' }),
     api.get(`/vendors/${vendorId}/statement`),
@@ -27,7 +27,7 @@ async function openBills(vendorId) {
     });
 }
 
-function billRowsHtml(bills) {
+export function billRowsHtml(bills) {
   if (!bills.length) return '<div class="muted" style="font-size:13px">No open bills for this supplier.</div>';
   return `<div class="table-wrap"><table class="data compact">
     <thead><tr><th scope="col">Bill</th><th scope="col" class="num">Due</th><th scope="col" class="num">This payment</th></tr></thead>

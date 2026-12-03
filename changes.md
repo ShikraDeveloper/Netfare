@@ -1167,6 +1167,19 @@ Verification:
 - **What:** On the customer and supplier statements and the portal ledger, turning **Details** on now also opens every list under a line (the bills a top-up, payment or supplier credit covered; a group's passengers; a visa's deposit), as on paper. Turning it off folds them again, and each list's own button still works. The code is `setListOpen` in `statement-lines.js`, used by both the button and the switch.
 - **Checked:** `npm run check`, `npm test` 415, `npm run test:e2e` 62. The group booking test now checks that Details on opens the passengers and off folds them. A screenshot from a copy of the real books shows SCN-2026-0003's bills and VIS-2026-0062's deposit open with Details on.
 
+### Set off: a customer who is also a supplier
+
+- **Why:** The owner said "mohsan ashraf uski travel hy al toyor travel mean kabi me us se purchase kerta ho kabi vo to kesay inko apas me link keray gay". They settle by netting ("Minus karke"). After the mockup: "Haan, bana do".
+- **What:**
+  - On a customer's page, More → **Set off with supplier**. Choose the supplier. Their side lists the customer's open invoices (amount can be changed) and deposits already with the supplier (owed, taken in full). Our side lists the supplier's open bills, filled oldest first. Both sides must be the same amount.
+  - It posts a supplier payment out of the new system account **1050 Set-off Clearing** (Dr 2000 / Cr 1050) and a customer receipt into it (Dr 1050 / Cr 1100, and Cr 1160 for a deposit). 1050 is always back at zero, and no cash or bank moves.
+  - The customer statement shows the receipt as "Set off · <supplier>". The supplier statement shows "Paid · Set off · <customer>" with its bills. Invoices, bills and deposits are paid as with any payment.
+  - Voiding either side (the receipt or the supplier payment) voids both. One bill's share, or the deposit's step, cannot be voided alone.
+  - The DSR does not count a set off as money received; its method is "other", never cash or bank.
+  - A deposit not yet with the supplier is refused. 1050 is a control account, so no manual journals can post to it.
+  - Code: `server/services/set-offs.js`, `POST /api/advances/set-off` (it also needs the Suppliers edit right), `public/js/views/set-off.js`, a `setOff` option on `receivePayment`, `createAdvance`, `receiveDeposit` and `paySupplier`, and `supplier_payments.set_off_advance_id`.
+- **Checked:** `npm run check`. New `test/set-offs.test.js` (2 tests) checks the entries, that 1050 ends at zero with no cash or bank moved, voiding from either side, the guards and the DSR. A new browser test sets off from the screen and checks both statements. `npm test` 413 of 417 and `npm run test:e2e` 62 of 63: the 5 failures are old tests with fixed November dates that also fail on the last commit without this change (it is now December). The screen was opened on a copy of the real books for Mohsan Ashraf (INV-2026-0099 1,030 and SD-2026-0004 2,040 listed; Al Toyor has no bills yet). Nothing was submitted on the copy.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
