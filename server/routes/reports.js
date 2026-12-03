@@ -15,6 +15,10 @@ router.get('/dashboard', (req, res) => {
   const data = reports.dashboard(db);
   // Revenue, expenses and profit are report figures: only for Reports rights.
   if (!canViewArea(req.user, 'reports')) delete data.chart;
+  // Each Recent list only for those who may open it (as the screen's tabs).
+  for (const [list, area] of [['recent_invoices', 'sales'], ['recent_bills', 'suppliers'], ['recent_bookings', 'bookings'], ['recent_visas', 'visas']]) {
+    if (!canViewArea(req.user, area)) data[list] = [];
+  }
   res.json({ ...data, pending: pendingList(db, req.user) });
 });
 

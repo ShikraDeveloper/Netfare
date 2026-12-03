@@ -2,30 +2,11 @@
 
 const { todayISO, monthRange, shiftMonth } = require('../../util');
 const { invoiceDisplayStatus, billDisplayStatus } = require('../../accounting');
-const bookingService = require('../bookings');
-const visaService = require('../visas');
 const portalService = require('../portals');
-const complianceService = require('../compliance');
 
 function dashboard(db) {
   const today = todayISO();
   const { start, end } = monthRange(today);
-  const settings = db.prepare('SELECT * FROM settings WHERE id = 1').get();
-
-  const typeTotal = (type, from, to) => {
-    const row = db.prepare(`
-      SELECT COALESCE(SUM(CASE WHEN a.type = 'revenue' THEN l.credit_cents - l.debit_cents
-                               ELSE l.debit_cents - l.credit_cents END), 0) AS total
-      FROM journal_lines l
-      JOIN journal_entries e ON e.id = l.entry_id
-      JOIN accounts a ON a.id = l.account_id
-      WHERE a.type = ? AND e.entry_date >= ? AND e.entry_date <= ?
-    `).get(type, from, to);
-    return row.total;
-  };
-
-  const revenueMtd = typeTotal('revenue', start, end);
-  const expensesMtd = typeTotal('expense', start, end);
 
   // Every money account (cash, banks, card money not yet in the bank), so the
   // Cash card can show what its total is made of.
@@ -64,19 +45,6 @@ function dashboard(db) {
     SELECT COALESCE(SUM(total_cents - amount_paid_cents - credit_applied_cents), 0) AS total, COUNT(*) AS count
     FROM bills WHERE status = 'received' AND total_cents > amount_paid_cents + credit_applied_cents AND due_date < ?
   `).get(today);
-
-  const openSupplierCredits = db.prepare(`
-    SELECT COALESCE(SUM(amount_cents - applied_cents - refunded_cents - portal_settled_cents), 0) AS total,
-           COUNT(*) AS count
-    FROM supplier_credit_notes
-    WHERE status = 'issued' AND amount_cents > applied_cents + refunded_cents + portal_settled_cents
-  `).get();
-  const refundPayable = -db.prepare(`
-    SELECT COALESCE(SUM(l.debit_cents - l.credit_cents), 0) AS total
-    FROM journal_lines l
-    JOIN accounts a ON a.id = l.account_id
-    WHERE a.code = '2500'
-  `).get().total;
 
   const currentMonthStart = start;
   const chartMonths = [];
@@ -126,89 +94,42 @@ function dashboard(db) {
     balance_cents: Math.max(0, row.total_cents - row.amount_paid_cents - (row.credit_applied_cents || 0)),
   }));
 
+  // Only what the Recent card shows: no cost, so no profit per job.
   const recentBookings = db.prepare(`
-    SELECT b.*, c.name AS customer_name
+    SELECT b.id, b.number, b.status, b.sale_total_cents, c.name AS customer_name
     FROM bookings b JOIN customers c ON c.id = b.customer_id
     ORDER BY b.booking_date DESC, b.id DESC LIMIT 5
   `).all();
 
   const recentVisas = db.prepare(`
-    SELECT v.*, c.name AS customer_name
+    SELECT v.id, v.number, v.status, v.sale_total_cents, v.applicant_name, c.name AS customer_name
     FROM visa_applications v JOIN customers c ON c.id = v.customer_id
     ORDER BY v.application_date DESC, v.id DESC LIMIT 5
   `).all();
 
-  const recentTopups = db.prepare(`
-    SELECT t.*, p.name AS portal_name, p.settlement AS portal_settlement
-    FROM portal_topups t JOIN supplier_portals p ON p.id = t.portal_id
-    WHERE t.status = 'posted'
-    ORDER BY t.topup_date DESC, t.id DESC LIMIT 5
-  `).all();
-
   const counts = {
-    customers: db.prepare('SELECT COUNT(*) AS c FROM customers WHERE is_active = 1').get().c,
-    vendors: db.prepare('SELECT COUNT(*) AS c FROM vendors WHERE is_active = 1').get().c,
     invoices: db.prepare('SELECT COUNT(*) AS c FROM invoices').get().c,
     bills: db.prepare('SELECT COUNT(*) AS c FROM bills').get().c,
     bookings: db.prepare('SELECT COUNT(*) AS c FROM bookings').get().c,
     visas: db.prepare('SELECT COUNT(*) AS c FROM visa_applications').get().c,
-    portals: db.prepare('SELECT COUNT(*) AS c FROM supplier_portals').get().c,
-  };
-
-  // "Today" box: the things someone should act on now.
-  const queue = require('../settlement-queue').listSettlementQueue(db, {});
-  const depositsDue = require('../visa-deposits').listDeposits(db, { status: 'open' })
-    .filter((row) => ['cancelled', 'rejected'].includes(row.visa_status));
-  // Recurring bills (rent, bank charges…) are only created when someone
-  // presses Run due bills on Compliance, so remind them here.
-  const recurringDue = db.prepare(`
-    SELECT COUNT(*) AS count, COALESCE(SUM(CASE WHEN variable_amount = 0 THEN amount_cents ELSE 0 END), 0) AS total
-    FROM compliance_items
-    WHERE kind = 'recurring_bill' AND status = 'active' AND next_due_date <= ?
-  `).get(today);
-  const todo = {
-    recurring_due: { count: recurringDue.count, cents: recurringDue.total },
-    overdue_invoices: { count: overdueAr.count, cents: overdueAr.total },
-    bills_overdue: { count: overdueAp.count, cents: overdueAp.total },
-    to_settle: { count: queue.totals.count, cents: queue.totals.amount_cents },
-    deposits_due: { count: depositsDue.length, cents: depositsDue.reduce((sum, row) => sum + row.held_cents, 0) },
-    draft_bookings: { count: db.prepare("SELECT COUNT(*) AS c FROM bookings WHERE status = 'draft'").get().c },
-    draft_visas: { count: db.prepare("SELECT COUNT(*) AS c FROM visa_applications WHERE status = 'draft'").get().c },
   };
 
   return {
-    as_of: today,
-    todo,
-    period: { start, end },
-    currency: settings.currency,
-    revenue_mtd_cents: revenueMtd,
-    expenses_mtd_cents: expensesMtd,
-    net_income_mtd_cents: revenueMtd - expensesMtd,
     cash_cents: sumBalances(cashAccounts),
     cash_accounts: cashAccounts,
     card_waiting: cardWaiting,
     ar_outstanding_cents: ar.total,
-    ar_count: ar.count,
     ap_outstanding_cents: ap.total,
-    ap_count: ap.count,
     overdue_ar_cents: overdueAr.total,
     overdue_ap_cents: overdueAp.total,
-    supplier_credits_cents: openSupplierCredits.total,
-    supplier_credit_count: openSupplierCredits.count,
-    refund_payable_cents: refundPayable,
     chart: chartMonths,
     recent_invoices: recentInvoices,
     recent_bills: recentBills,
     recent_bookings: recentBookings,
     recent_visas: recentVisas,
-    recent_topups: recentTopups,
-    bookings: bookingService.bookingStats(db, start, end),
-    visas: visaService.visaStats(db, start, end),
-    portals: portalService.portalStats(db),
-    compliance: complianceService.complianceStats(db),
+    portals: { prepaid_balance_cents: portalService.portalStats(db).prepaid_balance_cents },
     counts,
   };
 }
-
 
 module.exports = { dashboard };

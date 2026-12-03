@@ -920,6 +920,8 @@ test('revenue, expenses and profit on the dashboard need Reports rights', async 
     const data = (await jsonRequest('/api/reports/dashboard', { headers: { Cookie: staff.cookie } })).data;
     assert.equal('chart' in data, sees, `${username} ${sees ? 'sees' : 'does not see'} the chart`);
     assert.ok('cash_cents' in data, 'the rest of the dashboard stays');
+    assert.doesNotMatch(JSON.stringify(data), /margin|cost_total|net_income|revenue_mtd|expenses_mtd/, 'no profit under another name');
+    assert.deepEqual(data.recent_bills, [], 'no bills without Suppliers rights');
   }
   assert.ok('chart' in (await jsonRequest('/api/reports/dashboard')).data, 'the admin sees it');
 });

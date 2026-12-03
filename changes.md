@@ -1446,6 +1446,17 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 423/423 (new HTTP test: a Dashboard-only user gets no chart, a Reports user and the admin do), `npm run test:e2e` 65/65. The dashboard without a chart looked at in the browser.
 
+### Audit fixes: no profit or hidden lists in the dashboard data
+
+**Why:** the owner said "Fix all" after the audit. The audit found that the dashboard data still carried the profit under other names after "Sirf Reports wale".
+
+**What:**
+1. The dashboard data no longer has this month's revenue, expenses and profit (`*_mtd_cents`), the booking and visa margins, or the cost of recent bookings and visas (only id, number, status, sale and names are read).
+2. The Recent lists are empty for areas the user may not open: invoices need Sales, bills Suppliers, bookings Bookings, visas Visas (the same as the screen's tabs).
+3. Removed what no screen used: the old "Today" box data (it ran the refunds-waiting list and open deposits on every load), compliance stats, supplier credits, refunds payable, recent top-ups, counts of customers, suppliers and portals, and the period, date and currency. `server/services/reports/dashboard.js` went from 214 to 135 lines.
+
+**Checked:** `npm run check` OK, `npm test` 423/423 (the HTTP test now checks that a Dashboard-only user gets no margin, cost or profit field and no bills; the recurring-bill reminder is checked in Things pending), `npm run test:e2e` 65/65.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
