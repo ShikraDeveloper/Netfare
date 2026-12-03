@@ -165,6 +165,8 @@ const ROUTES = [
   { pattern: /^\/card-settlements$/, view: cardSettlementsView, section: 'card-settlements' },
   { pattern: /^\/bank-reconciliation$/, view: bankReconciliationView, section: 'bank-reconciliation' },
   { pattern: /^\/accounts$/, view: accountsView, section: 'accounts' },
+  // The DSR sits in Home; its own section lights up its menu item.
+  { pattern: /^\/reports\/(daily-sales)$/, view: reportsView, section: 'daily-sales' },
   { pattern: /^\/reports(?:\/([a-z-]+))?$/, view: reportsView, section: 'reports' },
   { pattern: /^\/audit-logs$/, view: auditLogsView, section: 'audit-logs' },
   { pattern: /^\/audit-chain\/([a-z_]+)\/(\d+)$/, view: auditChainView, section: 'audit-logs' },

@@ -82,7 +82,7 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
                 <span class="theme-swatch theme-swatch-auto" aria-hidden="true">
                   <span class="sw-side"></span>
                   <span class="sw-main">
-                    <span class="sw-line gold"></span>
+                    <span class="sw-line money"></span>
                     <span class="sw-card"></span>
                     <span class="sw-line"></span>
                   </span>
@@ -96,7 +96,7 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
                 <span class="theme-swatch theme-swatch-light" aria-hidden="true">
                   <span class="sw-side"></span>
                   <span class="sw-main">
-                    <span class="sw-line gold"></span>
+                    <span class="sw-line money"></span>
                     <span class="sw-card"></span>
                     <span class="sw-line"></span>
                   </span>
@@ -110,7 +110,7 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
                 <span class="theme-swatch theme-swatch-dark" aria-hidden="true">
                   <span class="sw-side"></span>
                   <span class="sw-main">
-                    <span class="sw-line gold"></span>
+                    <span class="sw-line money"></span>
                     <span class="sw-card"></span>
                     <span class="sw-line"></span>
                   </span>
@@ -127,7 +127,7 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
               <button type="button" class="theme-option ${menuMode === value ? 'is-selected' : ''}" data-menu-choice="${value}" aria-pressed="${menuMode === value}">
                 <span class="theme-swatch menu-swatch menu-swatch-${value}" aria-hidden="true">
                   <span class="sw-side"></span>
-                  <span class="sw-main"><span class="sw-line gold"></span><span class="sw-card"></span><span class="sw-line"></span></span>
+                  <span class="sw-main"><span class="sw-line money"></span><span class="sw-card"></span><span class="sw-line"></span></span>
                 </span>
                 <span class="theme-option-copy"><strong>${icon(iconName, 14)} ${label}</strong></span>
                 <span class="theme-check" aria-hidden="true">${icon('check', 12)}</span>

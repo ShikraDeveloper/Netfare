@@ -38,7 +38,7 @@ let netfareServer = null;
 
 // The window's colour behind the page, in the computer's light or dark mode
 // (the app's theme is Auto unless picked), so it does not flash white.
-const windowColour = () => (nativeTheme.shouldUseDarkColors ? '#07111d' : '#f3f6fa');
+const windowColour = () => (nativeTheme.shouldUseDarkColors ? '#0f0f0f' : '#fafafa');
 
 function createWindow() {
   mainWindow = new BrowserWindow({

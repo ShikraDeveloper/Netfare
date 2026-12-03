@@ -300,6 +300,10 @@ test('app shell, skip link, keyboard row and console health', async () => {
   const logo = page.locator('.sidebar .brand-logo-light');
   assert.equal(await logo.getAttribute('alt'), 'Netfare');
   assert.ok(await logo.evaluate((img) => img.complete && img.naturalWidth > 0), 'Sidebar logo loads');
+  // The dark-mode logos are hidden in light mode but must still load.
+  for (const selector of ['.sidebar .brand-logo-dark', '#top-nav .tn-logo.brand-logo-dark']) {
+    assert.ok(await page.locator(selector).evaluate((img) => img.complete && img.naturalWidth > 0), `${selector} loads`);
+  }
   assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/brand/netfare-icon.svg');
   assert.equal(await page.locator('#skip-link').getAttribute('href'), '#view');
   assert.ok(await page.locator('#main-nav [href]').count() >= 10, 'Grouped navigation should be present');

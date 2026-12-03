@@ -1713,7 +1713,7 @@ details.ledger-checks[open] > :not(summary),
 body.auth-mode .app, body.auth-mode .tabbar, body.auth-mode .skip-link { display: none !important; }
 html:not(.is-admin) .admin-only { display: none; }
 .auth-screen { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); }
-.auth-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px 26px 26px; box-shadow: 0 12px 40px rgba(11, 27, 46, 0.08); }
+.auth-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px 26px 26px; }
 .auth-logo { display: block; width: 180px; height: auto; margin: 0 0 18px -5px; }
 .auth-logo-dark { display: none; }
 .auth-card h1 { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; margin: 0 0 6px; color: var(--text); }

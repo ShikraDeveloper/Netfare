@@ -1408,6 +1408,21 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. Top menu looked at in light and dark.
 
+### Audit fixes: DSR menu highlight, desktop colours, leftovers of the old look
+
+**Why:** the owner said "Fix all" after the audit.
+
+**What:**
+1. The DSR has its own route section (`daily-sales`), so Home → "Daily sales (DSR)" lights up when the DSR is open (it lit Reports before).
+2. The desktop window paints #0f0f0f / #fafafa before the page loads (it flashed the old navy).
+3. The desktop setup screen uses the Ledger colours.
+4. `--font-display` and the five rules that set it are gone (it was the same as the body font).
+5. Printing from a screen uses black accents, not sky blue.
+6. The login card has no shadow.
+7. The browser test also checks that the dark side menu logo and the dark top menu icon load. The Settings swatch class `gold` is now `money`.
+
+**Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. The DSR and Reports highlights checked in the browser.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

@@ -72,7 +72,6 @@
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.16);
   --shadow-card: none;
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Motion: short and quiet (styles.css, Motion). */
   --t-fast: 160ms;
@@ -197,22 +196,6 @@ body {
 ::selection { background: var(--accent); color: var(--accent-ink); }
 
 /* ---------- Type ---------- */
-.page-heading h1,
-.card-title h2,
-.card-title h3,
-.modal-head h2,
-.doc-company-name,
-.doc-number,
-.report-title,
-.report-company,
-.kpi-value,
-.summary-tile strong,
-.recon-stat-value,
-.empty-state h3,
-.error-state h3 {
-  font-family: var(--font-display);
-}
-
 .page-heading h1 { font-weight: 600; letter-spacing: -0.01em; }
 .card-title h2, .card-title h3 { font-weight: 600; letter-spacing: 0; }
 .kpi-value { font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
@@ -333,7 +316,7 @@ html[data-theme="dark"] .auth-logo-dark { display: block; }
   background: var(--accent);
   color: var(--accent-ink);
 }
-.callout-text h3 { font-family: var(--font-display); font-weight: 700; }
+.callout-text h3 { font-weight: 700; }
 /* Tones: .callout.warning, .danger, .success (and .form-note.danger) */
 .callout.warning { border-color: var(--amber-soft); background: linear-gradient(90deg, var(--amber-soft) 0%, var(--surface) 78%); }
 .callout.danger { border-color: var(--red-soft); background: linear-gradient(90deg, var(--red-soft) 0%, var(--surface) 78%); }
@@ -546,10 +529,10 @@ html[data-theme="dark"] .source-opening { background: rgba(34, 211, 238, 0.14); 
   min-width: 0;
 }
 .sw-line { height: 5px; border-radius: 3px; background: #cfcfcf; width: 72%; }
-.sw-line.gold { background: #0a7d45; width: 42%; }
+.sw-line.money { background: #0a7d45; width: 42%; }
 .sw-card { height: 18px; border-radius: 4px; background: #ffffff; border: 1px solid #e4e4e4; }
 .theme-swatch-dark .sw-line { background: #363636; }
-.theme-swatch-dark .sw-line.gold { background: #4ade80; }
+.theme-swatch-dark .sw-line.money { background: #4ade80; }
 .theme-swatch-dark .sw-card { background: #1c1c1c; border-color: #363636; }
 /* Auto: half light, half dark. */
 .theme-swatch-auto { background: linear-gradient(90deg, #fafafa 55%, #0f0f0f 55%); }
@@ -559,7 +542,6 @@ html[data-theme="dark"] .source-opening { background: rgba(34, 211, 238, 0.14); 
   display: flex;
   align-items: center;
   gap: 5px;
-  font-family: var(--font-display);
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -625,14 +607,14 @@ html[data-theme="dark"] .source-opening { background: rgba(34, 211, 238, 0.14); 
     --text-soft: #374151;
     --muted: #6b7280;
     --muted-2: #9ca3af;
-    --primary: #0b1b2e;
-    --primary-dark: #061422;
-    --primary-soft: #f3f4f7;
+    --primary: #111111;
+    --primary-dark: #000000;
+    --primary-soft: #ededed;
     --primary-contrast: #ffffff;
-    --accent: #4fb3e8;
-    --accent-soft: #e3f3fc;
-    --accent-ink: #0b1b2e;
-    --accent-text: #25638f;
+    --accent: #111111;
+    --accent-soft: #efefef;
+    --accent-ink: #ffffff;
+    --accent-text: #111111;
     --green: #059669;
     --green-soft: #ecfdf5;
     --red: #dc2626;
@@ -749,7 +731,7 @@ html[data-theme="dark"] .source-opening { background: rgba(34, 211, 238, 0.14); 
 .tn-org:hover { background: var(--surface-2); }
 .tn-logo { width: 30px; height: 30px; border-radius: 8px; flex: none; }
 .tn-org-text { line-height: 1.15; min-width: 0; }
-.tn-org-text strong { display: block; font-family: var(--font-display); font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.tn-org-text strong { display: block; font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
 .tn-org-text small { display: block; color: var(--muted); font-size: 11px; }
 .tn-groups { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .tn-trigger, .tn-link {
