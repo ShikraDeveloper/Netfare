@@ -456,17 +456,16 @@ function receivePayment(db, payload = {}, { setOff = false } = {}) {
       }
     }
     const shared = shares.reduce((sum, share) => sum + share.amount, 0);
-    // Visa security deposits still due from this customer, taken in full. Each
-    // gets its own entry (Dr bank / Cr 2600): a deposit is not a sale or an advance.
+    // Visa security deposits still due from this customer, each for what is due
+    // or a part (visa-deposits.js). Each gets its own entry: not a sale or an advance.
     const visaDeposits = require('./visa-deposits');
-    const deposits = [...new Set((payload.deposits || []).map(Number))].map((id) => {
-      const deposit = visaDeposits.getDeposit(db, id);
+    const deposits = visaDeposits.depositParts(db, payload.deposits);
+    for (const { deposit } of deposits) {
       if (deposit.customer_id !== customerId || !deposit.is_due || deposit.voided_at) {
         throw bad(`Deposit ${deposit.number} is not due from this customer`);
       }
-      return deposit;
-    });
-    const depositTotal = deposits.reduce((sum, deposit) => sum + deposit.amount_cents, 0);
+    }
+    const depositTotal = deposits.reduce((sum, part) => sum + part.amount_cents, 0);
     if (shared + depositTotal > amount) throw bad('The invoice and deposit amounts add up to more than the amount received');
     const rest = amount - depositTotal;
     if (!rest && Number(payload.bank_charges_cents)) throw bad('Bank charges go on the invoice or advance part of the payment');
@@ -480,11 +479,13 @@ function receivePayment(db, payload = {}, { setOff = false } = {}) {
       deposit_account_id: payload.deposit_account_id,
       bank_charges_cents: payload.bank_charges_cents,
     }, { receipt: true, shares, setOff }) : null;
-    const received = deposits.map((deposit) => visaDeposits.receiveDeposit(db, deposit.id, {
-      event_date: date, account_id: payload.deposit_account_id, method: payload.method,
-      reference: receipt ? receipt.number : payload.reference,
-    }, { setOff }));
-    const deposited = received.map((d) => ({ id: d.id, number: d.number, amount_cents: d.amount_cents, visa_number: d.visa_number, applicant_name: d.applicant_name }));
+    const deposited = deposits.map(({ deposit, amount_cents: part }) => {
+      visaDeposits.receiveDeposit(db, deposit.id, {
+        event_date: date, account_id: payload.deposit_account_id, method: payload.method, amount_cents: part,
+        reference: receipt ? receipt.number : payload.reference,
+      }, { setOff });
+      return { id: deposit.id, number: deposit.number, amount_cents: part, visa_number: deposit.visa_number, applicant_name: deposit.applicant_name };
+    });
     return receipt ? { ...getReceipt(db, receipt.id), deposits: deposited } : { id: null, number: null, invoices: [], deposits: deposited };
   })();
 }

@@ -24,9 +24,9 @@ function createSetOff(db, payload = {}) {
     const amount = cents(payload.amount_cents, 'Amount to set off', { min: 1 });
     const invoices = Array.isArray(payload.invoices) ? payload.invoices : [];
     const bills = Array.isArray(payload.bills) ? payload.bills : [];
-    const deposits = [...new Set((payload.deposits || []).map(Number))];
+    const deposits = visaDeposits.depositParts(db, payload.deposits);
     const theirs = invoices.reduce((sum, row) => sum + (Number(row.amount_cents) || 0), 0)
-      + deposits.reduce((sum, id) => sum + visaDeposits.getDeposit(db, id).amount_cents, 0);
+      + deposits.reduce((sum, part) => sum + part.amount_cents, 0);
     if (theirs !== amount) throw bad(`What ${customer.name} owes adds up to ${(theirs / 100).toFixed(2)}, not ${(amount / 100).toFixed(2)}`);
     const clearing = systemAccount(db, SYSTEM_CODES.SET_OFF, 'Set-off Clearing');
     // Books that already used code 1050 for their own account keep it untouched.
@@ -38,7 +38,7 @@ function createSetOff(db, payload = {}) {
     }, { setOff: true });
     const receipt = receivePayment(db, {
       customer_id: customer.id, receipt_date: date, amount_cents: amount, deposit_account_id: clearing.id,
-      method: `Set off · ${vendor.name}`, reference: payment.number, allocations: invoices, deposits,
+      method: `Set off · ${vendor.name}`, reference: payment.number, allocations: invoices, deposits: deposits.map((part) => ({ deposit_id: part.deposit.id, amount_cents: part.amount_cents })),
     }, { setOff: true });
     if (receipt.id) {
       db.prepare('UPDATE supplier_payments SET reference = ?, set_off_advance_id = ? WHERE id = ?').run(receipt.number, receipt.id, payment.id);

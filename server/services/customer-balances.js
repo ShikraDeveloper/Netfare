@@ -50,7 +50,10 @@ const balanceSelect = `
     ), 0) AS cancellation_refund_cents,
     -- Visa security deposits the customer still has to pay (not sales: apart from A/R).
     COALESCE((
-      SELECT SUM(d.amount_cents) FROM visa_deposits d JOIN visa_applications v ON v.id = d.visa_id
+      SELECT SUM(d.amount_cents - COALESCE((
+        SELECT SUM(e.amount_cents) FROM visa_deposit_events e
+        WHERE e.deposit_id = d.id AND e.event_type = 'collect' AND e.voided_at IS NULL
+      ), 0)) FROM visa_deposits d JOIN visa_applications v ON v.id = d.visa_id
       WHERE d.customer_id = c.id AND d.is_due = 1 AND d.voided_at IS NULL AND v.status NOT IN ('cancelled', 'rejected')
     ), 0) AS deposit_due_cents
   FROM customers c

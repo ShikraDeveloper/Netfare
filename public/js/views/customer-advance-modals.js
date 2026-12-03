@@ -114,8 +114,8 @@ export async function openReceivePayment(customer, invoices, onDone) {
   const depositRows = dueDeposits.map((deposit) => `
       <tr>
         <td><div class="cell-main">${esc(deposit.number)} · Security deposit</div><div class="cell-sub">${esc([`Visa ${deposit.visa_number}`, deposit.applicant_name, deposit.with_supplier_cents > 0 ? 'already with the supplier' : ''].filter(Boolean).join(' · '))}</div></td>
-        <td class="num">${fmtMoney(deposit.amount_cents)}</td>
-        <td class="num" style="width:150px"><label class="checkbox-row" style="justify-content:flex-end"><input type="checkbox" data-deposit-due="${deposit.id}" data-due="${deposit.amount_cents}"> <span>${fmtMoney(deposit.amount_cents)}</span></label></td>
+        <td class="num">${fmtMoney(deposit.due_cents)}</td>
+        <td class="num" style="width:150px"><label class="checkbox-row" style="justify-content:flex-end"><input type="checkbox" data-deposit-due="${deposit.id}" data-due="${deposit.due_cents}"> <span>${fmtMoney(deposit.due_cents)}</span></label></td>
       </tr>`).join('');
   const rows = invoices.map((invoice) => {
     const about = [invoice.visa_number ? `Visa ${invoice.visa_number}` : '', invoice.applicant_name, invoice.booking_number ? `Booking ${invoice.booking_number}` : '']

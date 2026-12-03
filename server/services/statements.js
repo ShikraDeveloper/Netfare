@@ -559,7 +559,7 @@ function customerDeposits(db, customerId, range) {
   // Deposits still to be paid by the customer, as at the statement's end.
   const due = require('./visa-deposits').listDeposits(db, { customer_id: customerId, status: 'due' })
     .filter((row) => row.deposit_date <= range.to)
-    .map((row) => ({ number: row.number, date: row.deposit_date, visa_number: row.visa_number, applicant_name: row.applicant_name, amount_cents: row.amount_cents, with_supplier: row.with_supplier_cents > 0 }));
+    .map((row) => ({ number: row.number, date: row.deposit_date, visa_number: row.visa_number, applicant_name: row.applicant_name, amount_cents: row.due_cents, with_supplier: row.with_supplier_cents > 0 }));
   if (!rows.length && !due.length) return null;
   const movement = (row) => row.credit_cents - row.debit_cents;
   const opening = rows.filter((row) => range.from && row.date < range.from).reduce((sum, row) => sum + movement(row), 0);

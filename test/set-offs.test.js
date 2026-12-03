@@ -132,3 +132,46 @@ test('a deposit-only set off voids from the supplier payment; a deposit not with
   }), /your own account/);
   db.prepare("UPDATE accounts SET is_system = 1 WHERE code = '1050'").run();
 });
+
+test('an owed deposit paid in parts: 170 by set off, the rest from the bank, and each part voids on its own', () => {
+  const { invoiceId, deposit } = owingCustomer();
+  const bill = travelBill(120_000);
+  const bank = account('1010');
+  const dueOf = () => deposits.getDeposit(db, deposit.id);
+  const before = { bank: balance('1010'), owed: balance('1160'), advances: balance('2400') };
+
+  const { supplier_payment: spay } = createSetOff(db, {
+    customer_id: customerId, vendor_id: travelId, date: day, amount_cents: 120_000,
+    invoices: [{ invoice_id: invoiceId, amount_cents: 103_000 }], deposits: [{ deposit_id: deposit.id, amount_cents: 17_000 }],
+    bills: [{ bill_id: bill.id, amount_cents: 120_000 }],
+  });
+  assert.deepEqual([dueOf().owed_cents, dueOf().due_cents, dueOf().is_due], [187_000, 187_000, 1], 'the rest is still owed');
+  const owing = require('../server/services/customer-balances').getCustomerBalance(db, customerId);
+  assert.equal(owing.summary.deposit_due_cents, owing.due_deposits.reduce((sum, row) => sum + row.due_cents, 0), 'customer page counts only the rest');
+  assert.throws(() => deposits.refundDeposit(db, deposit.id, { account_id: bank.id, amount_cents: 1000, remarks: 'x' }), /not received yet/);
+  checksMatch();
+
+  // He sends 1,890: the deposit's 1,870 and 20 kept as his advance.
+  const receipt = advances.receivePayment(db, {
+    customer_id: customerId, receipt_date: day, amount_cents: 189_000, deposit_account_id: bank.id, method: 'Bank transfer', allocations: [], deposits: [deposit.id],
+  });
+  assert.deepEqual(receipt.deposits.map((d) => d.amount_cents), [187_000]);
+  assert.deepEqual([dueOf().owed_cents, dueOf().is_due, dueOf().collected_cents], [0, 0, 204_000]);
+  assert.deepEqual([balance('1010') - before.bank, balance('1160') - before.owed, balance('2400') - before.advances], [189_000, -204_000, -2_000]);
+  assert.throws(() => deposits.receiveDeposit(db, deposit.id, { account_id: bank.id }), /already received/);
+  checksMatch();
+
+  // Voiding the set off puts only its 170 back; the bank part stays.
+  supplierPayments.voidSupplierPayment(db, spay.id, { remarks: 'undo set off' });
+  assert.deepEqual([dueOf().owed_cents, dueOf().is_due], [17_000, 1]);
+  assert.equal(balance('1050'), 0);
+  checksMatch();
+
+  // A deposit not with the supplier yet is still taken in full.
+  const plain = visaService.createVisaGroup(db, {
+    customer_id: customerId, application_date: day, destination_country: 'UAE', deposit: { not_received: true },
+    applicants: [{ applicant_name: 'Whole Only', deposit_cents: 50_000, sale_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 10_000, account_id: account('4320').id }] }],
+  }).applications[0].deposits[0];
+  assert.throws(() => deposits.receiveDeposit(db, plain.id, { account_id: bank.id, amount_cents: 10_000 }), /taken in full/);
+  assert.throws(() => deposits.receiveDeposit(db, deposit.id, { account_id: bank.id, amount_cents: 20_000 }), /Only 170.00/);
+});

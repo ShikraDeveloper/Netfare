@@ -47,9 +47,9 @@ function dueDepositRows(deposits = []) {
       <td><div class="cell-main">${esc(deposit.number)} · Security deposit</div><div class="cell-sub">${esc([deposit.visa_number, deposit.applicant_name, deposit.with_supplier_cents > 0 ? 'already with the supplier' : ''].filter(Boolean).join(' · '))}</div></td>
       <td class="nowrap">${esc(fmtDate(deposit.deposit_date))}</td>
       <td class="num">${fmtMoney(deposit.amount_cents)}</td>
-      <td class="num">${fmtMoney(0)}</td>
+      <td class="num">${fmtMoney(deposit.amount_cents - deposit.due_cents)}</td>
       <td class="num">—</td>
-      <td class="num amount-due">${fmtMoney(deposit.amount_cents)}</td>
+      <td class="num amount-due">${fmtMoney(deposit.due_cents)}</td>
       <td><span class="badge badge-deposit-due">Due</span></td>
     </tr>`).join('');
 }

@@ -1203,6 +1203,18 @@ Verification:
   7. README: a "Set off" section, 1050 in the chart table, and the full list of control accounts.
 - **Checked:** `npm run check`, `npm test` 417 of 417 (permissions, phase3 and set-offs tests extended), `npm run test:e2e` 63 of 63 (13 ledger checks).
 
+### Owed visa deposit paid in parts (set off, then bank)
+
+- **Why:** Mohsan Ashraf owes INV-2026-0099 (1,030) and deposit SD-2026-0004 (2,040). We owe Al Toyor (his travel) 1,200, and he sent the rest by bank. The owner asked: "muje mohsan se 1890 transfer kiye hy only ab kesay record kero ?". A deposit was always taken in full, so this could not be recorded. The mockup was approved ("Haan, bana do").
+- **What:**
+  - A deposit already with the supplier (owed, account 1160) can now be paid in parts. Each part is its own "Deposit received" step (Dr bank or 1050 / Cr 1160). It stays "Due from customer" until the full amount is in, so refund, use for invoice and forfeit stay refused until then.
+  - `owed_cents` is the amount minus the parts paid. A new `due_cents` (still to come from the customer) is used on the deposit card, Receive payment, the customer's page and balances, and the statement's "Security deposits due from you".
+  - A deposit not with the supplier yet is still taken in full.
+  - Set off with supplier: the deposit has an amount box instead of a tick. When a supplier is chosen, the customer's side is cut to what we owe them, invoices first, then deposits. For Mohsan that gives invoice 1,030 + deposit 170 = bill 1,200.
+  - Receive payment then takes the rest (1,870). The extra 20 stays as his advance.
+  - Voiding one part (the set off, or the receipt) puts only that part back as owed. Another part paid later no longer blocks it.
+- **Checked:** `npm run check`. `npm test` 418 of 418; a new test in `test/set-offs.test.js` runs Mohsan's case end to end with the Reconcile checks. `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

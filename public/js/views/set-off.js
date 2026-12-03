@@ -27,8 +27,8 @@ export async function openSetOff(customer, invoices, onDone) {
       <tr>
         <td><div class="cell-main">${esc(deposit.number)} · Deposit due</div><div class="cell-sub">${esc([deposit.visa_number, deposit.applicant_name].filter(Boolean).join(' · '))}</div></td>
         <td class="num">${fmtMoney(deposit.owed_cents)}</td>
-        <td class="num" style="width:150px"><label class="checkbox-row" style="justify-content:flex-end"><input type="checkbox" checked
-          data-deposit="${deposit.id}" data-due="${deposit.owed_cents}"> <span>${fmtMoney(deposit.owed_cents)}</span></label></td>
+        <td class="num" style="width:150px"><input class="input" type="number" min="0" step="0.01" inputmode="decimal"
+          data-deposit="${deposit.id}" data-due="${deposit.owed_cents}" value="${centsToInput(deposit.owed_cents)}" aria-label="Amount for ${esc(deposit.number)}"></td>
       </tr>`),
   ].join('');
   if (!theirRows) {
@@ -57,8 +57,7 @@ export async function openSetOff(customer, invoices, onDone) {
       const vendorSelect = overlay.querySelector('#so-vendor');
       const billsBox = overlay.querySelector('#so-bills');
       const total = overlay.querySelector('#so-total');
-      const theirs = () => [...overlay.querySelectorAll('[data-invoice]')].reduce((sum, input) => sum + toCents(input.value || 0), 0)
-        + [...overlay.querySelectorAll('[data-deposit]:checked')].reduce((sum, box) => sum + Number(box.dataset.due), 0);
+      const theirs = () => [...overlay.querySelectorAll('[data-invoice], [data-deposit]')].reduce((sum, input) => sum + toCents(input.value || 0), 0);
       const ours = () => [...overlay.querySelectorAll('[data-bill-share]')].reduce((sum, input) => sum + toCents(input.value || 0), 0);
       const owedTo = () => [...overlay.querySelectorAll('[data-bill-share]')].reduce((sum, input) => sum + Number(input.dataset.due), 0);
       const sync = () => {
@@ -80,9 +79,16 @@ export async function openSetOff(customer, invoices, onDone) {
       vendorSelect.addEventListener('change', async () => {
         billsBox.innerHTML = vendorSelect.value ? billRowsHtml(await openBills(vendorSelect.value)) : '';
         billsBox.querySelectorAll('[data-bill-share]').forEach((input) => input.addEventListener('input', sync));
+        // Their side cut to what we owe: invoices first, then deposits (a part of one is fine).
+        let room = owedTo();
+        for (const input of overlay.querySelectorAll('[data-invoice], [data-deposit]')) {
+          const take = Math.min(room, Number(input.dataset.due));
+          input.value = take > 0 ? centsToInput(take) : '';
+          room -= Math.max(0, take);
+        }
         shareOut();
       });
-      overlay.querySelectorAll('[data-invoice], [data-deposit]').forEach((input) => input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', shareOut));
+      overlay.querySelectorAll('[data-invoice], [data-deposit]').forEach((input) => input.addEventListener('input', shareOut));
       sync();
     },
     async onSubmit(form) {
@@ -91,7 +97,10 @@ export async function openSetOff(customer, invoices, onDone) {
         .filter((row) => row.amount_cents > 0);
       const invoiceRows = pick('[data-invoice]', 'invoice_id');
       const billRows = pick('[data-bill-share]', 'bill_id');
-      const deposits = [...form.querySelectorAll('[data-deposit]:checked')].map((box) => Number(box.dataset.deposit));
+      // A deposit may be set off in part; the rest stays owed.
+      const deposits = [...form.querySelectorAll('[data-deposit]')]
+        .map((input) => ({ deposit_id: Number(input.dataset.deposit), amount_cents: toCents(input.value || 0) }))
+        .filter((row) => row.amount_cents > 0);
       const amount = billRows.reduce((sum, row) => sum + row.amount_cents, 0);
       if (!form.querySelector('#so-vendor').value) throw new Error('Choose the supplier');
       if (!amount) throw new Error('Choose the bills to set off');

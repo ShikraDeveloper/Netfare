@@ -48,7 +48,8 @@ function position(deposit, events) {
   const total = (type, pick = (event) => event.amount_cents) => active
     .filter((event) => event.event_type === type).reduce((sum, event) => sum + pick(event), 0);
   // Owed by the customer (sent ahead to the supplier): held for them already.
-  const owed = deposit.due_entry_id && deposit.is_due && !deposit.voided_at ? deposit.amount_cents : 0;
+  // They may pay it in parts (a set off, then the bank): owed is what is left.
+  const owed = deposit.due_entry_id && deposit.is_due && !deposit.voided_at ? Math.max(0, deposit.amount_cents - total('collect')) : 0;
   const collected = total('collect') + owed;
   const toSupplier = total('to_supplier');
   const returned = total('supplier_return');
@@ -61,6 +62,8 @@ function position(deposit, events) {
   const withSupplier = toSupplier - returned - forfeitedSupplier;
   return {
     owed_cents: owed,
+    // Still to come from the customer: what is owed, or the whole of one not received yet.
+    due_cents: deposit.is_due && !deposit.voided_at ? (deposit.due_entry_id ? owed : deposit.amount_cents) : 0,
     collected_cents: collected,
     to_supplier_cents: toSupplier,
     supplier_returned_cents: returned - deductions,
@@ -228,8 +231,9 @@ function postCollect(db, deposit, visa, date, account, payload) {
   });
 }
 
-// A deposit marked "not received yet" is paid by the customer: in full, on its own
-// or together with invoices from Receive payment.
+// A deposit marked "not received yet" is paid by the customer, on its own or
+// together with invoices from Receive payment. One already with the supplier
+// (owed, 1160) may be paid in parts; any other is taken in full.
 function receiveDeposit(db, id, payload = {}, { setOff = false } = {}) {
   return db.transaction(() => {
     const deposit = getDeposit(db, id);
@@ -245,6 +249,9 @@ function receiveDeposit(db, id, payload = {}, { setOff = false } = {}) {
     const account = setOff
       ? systemAccount(db, SYSTEM_CODES.SET_OFF, 'Set-off Clearing')
       : cashAccount(db, payload.account_id, 'account the deposit was received into');
+    const amount = payload.amount_cents == null ? deposit.due_cents : cents(payload.amount_cents, 'Deposit amount', { min: 1 });
+    if (amount > deposit.due_cents) throw bad(`Only ${(deposit.due_cents / 100).toFixed(2)} of deposit ${deposit.number} is due`);
+    if (amount < deposit.due_cents && !deposit.due_entry_id) throw bad(`Deposit ${deposit.number} is taken in full: only a deposit already with the supplier can be paid in part`);
     if (deposit.due_entry_id) {
       const sentOn = db.prepare('SELECT entry_date FROM journal_entries WHERE id = ?').get(deposit.due_entry_id).entry_date;
       if (date < sentOn) throw bad(`Date received cannot be before ${sentOn}, when deposit ${deposit.number} went to the supplier`);
@@ -258,23 +265,38 @@ function receiveDeposit(db, id, payload = {}, { setOff = false } = {}) {
         source_type: 'deposit_collect',
         source_id: deposit.id,
         lines: [
-          { account_id: account.id, debit_cents: deposit.amount_cents, credit_cents: 0, description: `Deposit ${deposit.number}` },
-          { account_id: owedAccount.id, debit_cents: 0, credit_cents: deposit.amount_cents, description: `Deposit ${deposit.number} paid by the customer` },
+          { account_id: account.id, debit_cents: amount, credit_cents: 0, description: `Deposit ${deposit.number}` },
+          { account_id: owedAccount.id, debit_cents: 0, credit_cents: amount, description: `Deposit ${deposit.number} paid by the customer` },
         ],
       });
       insertEvent(db, deposit.id, {
-        event_type: 'collect', event_date: date, amount_cents: deposit.amount_cents, account_id: account.id,
+        event_type: 'collect', event_date: date, amount_cents: amount, account_id: account.id,
         method: optionalStr(payload.method, 'Method', 100) || 'Cash',
         reference: optionalStr(payload.reference, 'Reference', 200), journal_entry_id: entryId,
       });
     } else {
       postCollect(db, deposit, visa, date, account, payload);
     }
+    if (amount < deposit.due_cents) return getDeposit(db, deposit.id);
     db.prepare('UPDATE visa_deposits SET is_due = 0 WHERE id = ?').run(deposit.id);
     // Received after the visa went in: it follows the visa to the supplier now.
     if (visa.status !== 'draft') sendWithVisa(db, visa.id, [], date);
     return getDeposit(db, deposit.id);
   })();
+}
+
+// Deposits named in a receipt or set off: ids (each taken for what is due) or
+// { deposit_id, amount_cents } for a part. receiveDeposit checks each amount.
+function depositParts(db, list = []) {
+  const parts = new Map();
+  for (const item of Array.isArray(list) ? list : []) {
+    const id = Number(typeof item === 'object' && item ? item.deposit_id : item);
+    if (parts.has(id)) throw bad('A deposit is listed twice');
+    const deposit = getDeposit(db, id);
+    const amount = typeof item === 'object' && item?.amount_cents != null ? cents(item.amount_cents, 'Deposit amount', { min: 1 }) : deposit.due_cents;
+    parts.set(id, { deposit, amount_cents: amount });
+  }
+  return [...parts.values()];
 }
 
 // A prepaid portal wallet linked to the supplier, with enough balance on the
@@ -371,8 +393,9 @@ function undoReceivedWith(db, receiptNumber, remarks) {
   `).all(receiptNumber);
   for (const row of rows) {
     const deposit = getDeposit(db, row.deposit_id);
-    // Only steps after this receipt stop it (one sent ahead to the supplier came before).
-    if (deposit.events.some((event) => !event.voided_at && event.id > row.id)) {
+    // Only steps after this receipt stop it (one sent ahead to the supplier came
+    // before); another part paid of an owed deposit does not.
+    if (deposit.events.some((event) => !event.voided_at && event.id > row.id && event.event_type !== 'collect')) {
       throw bad(`Deposit ${deposit.number} was received with ${receiptNumber} and has later steps. Void them on the visa first.`);
     }
     const voidEntryId = reverseEntry(db, row.journal_entry_id, {
@@ -698,6 +721,7 @@ module.exports = {
   undoReceivedWith,
   sendWithVisa,
   receiveDeposit,
+  depositParts,
   EVENT_LABELS,
   getDeposit,
   listDeposits,

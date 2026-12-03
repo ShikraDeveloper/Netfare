@@ -89,7 +89,7 @@ function eventLine(event) {
 function depositHtml(deposit) {
   const open = !deposit.voided_at;
   const buttons = open ? [
-    deposit.is_due ? `<button class="btn btn-primary btn-sm" data-deposit-action="receive" data-id="${deposit.id}">Receive ${fmtMoney(deposit.amount_cents)}</button>` : '',
+    deposit.is_due ? `<button class="btn btn-primary btn-sm" data-deposit-action="receive" data-id="${deposit.id}">Receive ${fmtMoney(deposit.due_cents)}</button>` : '',
     deposit.in_hand_cents > 0 || (deposit.is_due && !deposit.owed_cents) ? `<button class="btn btn-secondary btn-sm" data-deposit-action="to-supplier" data-id="${deposit.id}">Pay to supplier</button>` : '',
     deposit.with_supplier_cents > 0 && !deposit.is_due ? `<button class="btn btn-secondary btn-sm" data-deposit-action="supplier-return" data-id="${deposit.id}">Supplier returned</button>` : '',
     deposit.in_hand_cents > 0 && !deposit.is_due ? `<button class="btn btn-primary btn-sm" data-deposit-action="refund" data-id="${deposit.id}">Refund</button>` : '',
@@ -102,7 +102,7 @@ function depositHtml(deposit) {
       <div class="deposit-head">
         <div><strong>${esc(deposit.number)}</strong> <span class="badge badge-deposit-${esc(deposit.status)}">${esc(deposit.owed_cents ? 'Due from customer' : STATUS_TEXT[deposit.status] || deposit.status)}</span>
           ${deposit.is_due && deposit.with_supplier_cents > 0 ? '<span class="badge badge-deposit-with_supplier">With supplier</span>' : ''}
-          <div class="cell-sub">${deposit.is_due ? `${esc(fmtMoney(deposit.amount_cents))} ${deposit.owed_cents ? 'owed by the customer' : 'not received yet'}` : `Received ${esc(fmtDate(deposit.deposit_date))}`}</div></div>
+          <div class="cell-sub">${deposit.is_due ? `${esc(fmtMoney(deposit.due_cents))} ${deposit.owed_cents ? 'owed by the customer' : 'not received yet'}` : `Received ${esc(fmtDate(deposit.deposit_date))}`}</div></div>
         <div class="deposit-held"><span>Still held</span><strong>${fmtMoney(deposit.held_cents)}</strong></div>
       </div>
       <dl class="deposit-figures">
@@ -172,7 +172,7 @@ export function bindDepositCard(container, visa, refresh) {
         openModal({
           title: `Receive ${deposit.number}`,
           body: `<div class="form-grid">
-            <div class="field"><label>Amount</label><input class="input" value="${esc(fmtMoney(deposit.amount_cents))}" disabled></div>
+            <div class="field"><label>Amount</label><input class="input" value="${esc(fmtMoney(deposit.due_cents))}" disabled></div>
             ${dateField('dep-date', 'Date received')}
             <div class="field"><label for="dep-method">Method</label>${methodSelect('dep-method')}</div>
             <div class="field"><label for="dep-account">Received into</label>${accountSelect('dep-account')}</div>
