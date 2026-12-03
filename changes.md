@@ -1389,6 +1389,17 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65 (the WCAG check found a white-on-grey chip in Accounts; fixed). Dashboard, Invoices, an invoice and the DSR looked at in light and dark on a copy of the books.
 
+### Netfare logo in black and grey
+
+**Why:** the owner saw the logo in three colours (as now, Shikra colours, Ledger black) and said "3 bana do".
+
+**What:**
+- Every Netfare SVG in `public/brand` is black (#111111) and grey: the ticket stub #8A8A8A, "fare" #6B6B6B. The white versions (dark mode) are near-white on #131313.
+- The PNG icons (16, 32, 180, 192, 512) are made again from the new `netfare-icon.svg` with Chrome. The desktop app icon uses the 512 one, so the next release has the new icon.
+- Not changed: `netfare-og-1200x630.png` (link preview, not used by the app) and the landing page in `website/`.
+
+**Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. Side menu and top menu looked at in light and dark.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
