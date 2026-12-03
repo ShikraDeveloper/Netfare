@@ -377,7 +377,7 @@ function invoiceVoidPreview(invoice) {
   };
 }
 
-function paymentModalBody(invoice) {
+function paymentModalBody(invoice, dueDeposits = []) {
   const accounts = cashAccounts().sort((a, b) => a.code.localeCompare(b.code));
   const preferred = accounts.find((account) => account.code === '1010')
     || accounts.find((account) => account.is_cash)
@@ -422,6 +422,16 @@ function paymentModalBody(invoice) {
           ${optionsHtml(accounts, { selected: preferred?.id, placeholder: 'Choose account…', labelKey: (account) => `${account.code} · ${account.name}` })}
         </select>
       </div>
+      ${dueDeposits.length ? `<div class="field full">
+        <label>Security deposit due on this visa</label>
+        ${dueDeposits.map((deposit) => `<div style="display:flex;align-items:center;gap:10px;font-size:13px;margin-top:4px">
+          <input type="checkbox" checked data-pay-deposit="${deposit.id}" aria-label="Take deposit ${esc(deposit.number)}">
+          <div style="flex:1"><div>${esc(deposit.number)} · due ${fmtMoney(deposit.due_cents)}</div><div class="cell-sub">${esc(deposit.applicant_name || '')}${deposit.owed_cents > 0 ? ' · with supplier, a part is fine' : ''}</div></div>
+          <input class="input" type="number" min="0.01" step="0.01" style="width:120px" data-deposit-part="${deposit.id}" data-due="${deposit.due_cents}"
+            value="${centsToInput(deposit.due_cents)}" ${deposit.owed_cents > 0 ? '' : 'readonly'} aria-label="Amount for ${esc(deposit.number)}">
+        </div>`).join('')}
+        <div class="cell-sub" id="payment-split" style="margin-top:6px"></div>
+      </div>` : ''}
     </div>
   `;
 }
@@ -740,10 +750,18 @@ export async function render(container, { params } = {}) {
   }
 
   document.querySelectorAll('[data-action="payment"]').forEach((button) => {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
+      // A visa's deposit still due from the customer can be taken in the same payment.
+      const dueDeposits = invoice.visa_id
+        ? await api.get('/visa-deposits', { visa_id: invoice.visa_id, status: 'due' }).catch(() => [])
+        : [];
+      const takenDeposits = (form) => [...form.querySelectorAll('[data-pay-deposit]:checked')].map((box) => ({
+        deposit_id: Number(box.dataset.payDeposit),
+        amount_cents: toCents(form.querySelector(`[data-deposit-part="${box.dataset.payDeposit}"]`).value || 0),
+      }));
       openModal({
         title: 'Record payment',
-        body: paymentModalBody(invoice),
+        body: paymentModalBody(invoice, dueDeposits),
         submitLabel: 'Record payment',
         onMount(overlay) {
           const method = overlay.querySelector('#payment-method');
@@ -763,6 +781,22 @@ export async function render(container, { params } = {}) {
           method.addEventListener('change', syncCheque);
           syncCheque();
           bindBankCharges(overlay, method, account);
+          if (!dueDeposits.length) return;
+          const amountInput = overlay.querySelector('#payment-amount');
+          const split = overlay.querySelector('#payment-split');
+          const showSplit = () => {
+            const deposit = takenDeposits(overlay).reduce((sum, part) => sum + part.amount_cents, 0);
+            split.textContent = deposit ? `Invoice ${fmtMoney(Math.max(0, toCents(amountInput.value || 0) - deposit))} · deposit ${fmtMoney(deposit)}` : '';
+          };
+          // Amount received follows the ticked deposits: the invoice balance plus each deposit part.
+          const fill = () => {
+            amountInput.value = centsToInput(invoice.balance_cents + takenDeposits(overlay).reduce((sum, part) => sum + part.amount_cents, 0));
+            showSplit();
+          };
+          overlay.querySelectorAll('[data-pay-deposit], [data-deposit-part]').forEach((input) => input.addEventListener('input', fill));
+          overlay.querySelectorAll('[data-pay-deposit]').forEach((input) => input.addEventListener('change', fill));
+          amountInput.addEventListener('input', showSplit);
+          fill();
         },
         async onSubmit(form) {
           const values = new FormData(form);
@@ -772,6 +806,29 @@ export async function render(container, { params } = {}) {
           const chequeNumber = values.get('cheque_number');
           if (['Cheque', 'Check'].includes(method) && !String(chequeNumber || '').trim()) {
             throw new Error('Enter the cheque number');
+          }
+          const deposits = takenDeposits(form).filter((part) => part.amount_cents > 0);
+          if (deposits.length) {
+            if (['Cheque', 'Check'].includes(method)) throw new Error('A cheque with a deposit: use Receive payment on the customer page');
+            const depositTotal = deposits.reduce((sum, part) => sum + part.amount_cents, 0);
+            const forInvoice = amount - depositTotal;
+            if (forInvoice < 0) throw new Error('The amount received is less than the deposit');
+            if (forInvoice > invoice.balance_cents) throw new Error(`More than the ${fmtMoney(invoice.balance_cents)} due on the invoice and the deposit`);
+            // One customer receipt: the invoice part and each deposit on its own entry (advances.js receivePayment).
+            const receipt = await api.post('/advances/receipts', {
+              customer_id: invoice.customer_id,
+              amount_cents: amount,
+              receipt_date: values.get('payment_date'),
+              method,
+              reference: values.get('reference'),
+              deposit_account_id: Number(values.get('deposit_account_id')),
+              bank_charges_cents: readBankCharges(form),
+              allocations: forInvoice ? [{ invoice_id: invoice.id, amount_cents: forInvoice }] : [],
+              deposits,
+            });
+            toast([receipt.number ? `Receipt ${receipt.number} recorded` : '', `deposit ${receipt.deposits.map((d) => d.number).join(', ')} received`].filter(Boolean).join(' · '));
+            refresh();
+            return;
           }
           await api.post(`/invoices/${id}/payments`, {
             amount_cents: amount,

@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { bindCardReference } from '../payment-methods.js';
 import { bankChargesFieldHtml, bindBankCharges, readBankCharges } from '../bank-charges.js';
 import { can, cashAccounts, store } from '../store.js';
 import {
@@ -451,6 +452,7 @@ export async function render(container, { params } = {}) {
           });
           syncCheque();
           bindBankCharges(overlay, method);
+          bindCardReference(method, overlay.querySelector('#payment-reference'));
         },
         async onSubmit(form) {
           const values = new FormData(form);

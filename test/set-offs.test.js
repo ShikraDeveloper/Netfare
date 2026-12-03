@@ -208,3 +208,15 @@ test('a set off typed today for an earlier day and voided today: both sides void
   assert.equal(clearingOn(earlier), 0);
   assert.equal(clearingOn(day), 0);
 });
+
+test('a card payment to a supplier needs the order number or website', () => {
+  const bill = bills.createBill(db, {
+    vendor_id: travelId, bill_date: day, due_date: day, status: 'received',
+    items: [{ description: 'Online ticket', quantity: 1, unit_price_cents: 6_762, account_id: account('5000').id }],
+  });
+  const card = { amount_cents: 6_762, payment_date: day, method: 'Credit card', payment_account_id: account('1010').id };
+  assert.throws(() => bills.recordBillPayment(db, bill.id, card), /order number or website/);
+  assert.throws(() => supplierPayments.paySupplier(db, { ...card, vendor_id: travelId, allocations: [{ bill_id: bill.id, amount_cents: 6_762 }] }), /order number or website/);
+  bills.recordBillPayment(db, bill.id, { ...card, reference: 'Emirates · order 4H7K2P' });
+  assert.equal(db.prepare('SELECT reference FROM bill_payments WHERE bill_id = ?').get(bill.id).reference, 'Emirates · order 4H7K2P');
+});

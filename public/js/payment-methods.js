@@ -70,3 +70,17 @@ export function paidByMatches(methods = [], key = 'all') {
 export function paidByAmount(paidBy = {}, key = 'all') {
   return Object.entries(paidBy).reduce((sum, [method, cents]) => (key === 'all' || paidByMatches([method], key) ? sum + cents : sum), 0);
 }
+
+// A card buy online (supplier side): the order number or website is the only
+// record of what was bought, so the reference is required (bills.js, supplier-payments.js).
+export function bindCardReference(method, reference) {
+  const label = reference.ownerDocument.querySelector(`label[for="${reference.id}"]`);
+  const plain = label.textContent;
+  const sync = () => {
+    const card = method.value === 'Credit card';
+    reference.required = card;
+    label.textContent = card ? 'Order no. or website' : plain;
+  };
+  method.addEventListener('change', sync);
+  sync();
+}

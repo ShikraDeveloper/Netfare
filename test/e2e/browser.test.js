@@ -1685,6 +1685,30 @@ test('a deposit not received yet is due on the visa and received with the invoic
   assertNoConsoleErrors();
 });
 
+test('an invoice\'s Record payment also takes its visa deposit still due', async () => {
+  const accounts = await getJson(baseUrl, '/api/accounts');
+  const code = (c) => accounts.find((a) => a.code === c).id;
+  const customer = await postJson(baseUrl, '/api/customers', { name: `Invoice Deposit ${Date.now()}` });
+  const { applications } = await postJson(baseUrl, '/api/visas/groups', {
+    customer_id: customer.id, application_date: new Date().toISOString().slice(0, 10), destination_country: 'UAE',
+    deposit: { not_received: true },
+    applicants: [{ applicant_name: 'Invoice Applicant', deposit_cents: 204_000, sale_items: [{ description: 'Visa', quantity: 1, unit_price_cents: 103_000, account_id: code('4320') }] }],
+  });
+  await postJson(baseUrl, `/api/visas/${applications[0].id}/submit`, {}, 200);
+  const visa = await getJson(baseUrl, `/api/visas/${applications[0].id}`);
+  await openRoute(`/invoices/${visa.invoice_id}`);
+  await clickPageAction('[data-action="payment"]');
+  const dialog = page.locator('[role="dialog"]');
+  await dialog.locator('[data-pay-deposit]').waitFor();
+  assert.equal(await dialog.locator('#payment-amount').inputValue(), '3070.00', 'invoice 1,030 + deposit 2,040');
+  await dialog.locator('[data-submit]').click();
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  assert.equal((await getJson(baseUrl, `/api/invoices/${visa.invoice_id}`)).balance_cents, 0);
+  const deposit = (await getJson(baseUrl, `/api/visas/${visa.id}`)).deposits[0];
+  assert.deepEqual([deposit.status, deposit.held_cents], ['held', 204_000]);
+  assertNoConsoleErrors();
+});
+
 test('a visa security deposit is taken with the application, shown apart from sales and refunded', async () => {
   await openRoute('/visas?new=1');
   const dialog = page.locator('[role="dialog"]');

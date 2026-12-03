@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { bankChargesFieldHtml, bindBankCharges, readBankCharges } from '../bank-charges.js';
-import { bindMethodAccount } from '../payment-methods.js';
+import { bindCardReference, bindMethodAccount } from '../payment-methods.js';
 import { particulars } from '../statement-lines.js';
 import { centsToInput, currencySymbol, esc, fmtMoney, openModal, optionsHtml, todayISO, toast, toCents } from '../ui.js';
 import { depositAccounts } from './job-modals.js';
@@ -75,6 +75,7 @@ export async function openPaySupplier({ vendor = null, onDone = () => {} } = {})
     onMount(overlay) {
       bindMethodAccount(overlay.querySelector('#ps-method'), overlay.querySelector('#ps-account'), accounts);
       bindBankCharges(overlay, overlay.querySelector('#ps-method'), overlay.querySelector('#ps-account'));
+      bindCardReference(overlay.querySelector('#ps-method'), overlay.querySelector('#ps-ref'));
       const amountInput = overlay.querySelector('#ps-amount');
       const dateInput = overlay.querySelector('#ps-date');
       const shareInputs = () => [...overlay.querySelectorAll('[data-bill-share]')];

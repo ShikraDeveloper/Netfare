@@ -1309,6 +1309,16 @@ Verification:
 
 **Checked:** `npm run check` OK; `npm test` 420 pass, 0 fail; `npm run test:e2e` 63 pass, 0 fail.
 
+### Invoice payment takes its visa deposit; card payments to suppliers need the order number
+
+**Why:** the owner picked two of the suggested improvements: "Invoice ke Record payment mein due deposit bhi" and "Online purchase ka Reference lazmi", then approved the mockup ("Haan, bana do"). Mockup choice: the rule follows Method = Credit card, not one supplier's name, so renaming "Bank Card Online Payments" can't break it.
+
+**What:**
+1. A visa invoice's **Record payment** lists the visa's deposit still due, ticked, and Amount received becomes invoice balance + deposit (1,030 + 2,040 = 3,070). A deposit already with the supplier can be taken in part. With a deposit ticked it is the customer's Receive payment (`/advances/receipts`): the invoice part on the receipt, the deposit on its own entry. A cheque with a deposit is sent to Receive payment on the customer page (receipts take no cheque details).
+2. A supplier bill payment or Pay supplier with Method **Credit card** needs a Reference; the label reads "Order no. or website" (`bindCardReference` in payment-methods.js; the server refuses it too in bills.js and supplier-payments.js).
+
+**Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 64 pass, 0 fail.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

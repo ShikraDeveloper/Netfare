@@ -32,6 +32,8 @@ function paySupplier(db, payload = {}, { setOff = false } = {}) {
     const method = optionalStr(payload.method, 'Payment method', 100) || 'Bank transfer';
     if (['Cheque', 'Check'].includes(method)) throw bad('Record a cheque on each bill, so the cheque can be matched');
     const reference = optionalStr(payload.reference, 'Reference', 200);
+    // A card buy online: what was bought is only known from the order number or website.
+    if (method === 'Credit card' && !optionalStr(payload.reference, 'Reference', 200)) throw bad('Enter the order number or website for a card payment');
     // Charges the bank adds on top of what the supplier receives.
     const charges = bankChargesCents(payload);
 

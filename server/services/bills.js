@@ -495,6 +495,8 @@ function recordBillPayment(db, billId, payload) {
     const isCheque = ['Cheque', 'Check'].includes(method);
     const chequeNumber = optionalStr(payload.cheque_number, 'Cheque number', 100);
     if (isCheque && !chequeNumber) throw bad('Enter the cheque number');
+    // A card buy online: what was bought is only known from the order number or website.
+    if (method === 'Credit card' && !optionalStr(payload.reference, 'Reference', 200)) throw bad('Enter the order number or website for a card payment');
     const chequeDate = payload.cheque_date
       ? dateISO(payload.cheque_date, 'Cheque date')
       : (isCheque ? paymentDate : null);

@@ -132,6 +132,7 @@ Demo server for looking at screens (scratch data only):
 - In 1.0.38: an owed visa deposit (already with the supplier, 1160) can be paid in parts: part by set off, the rest by Receive payment. `owed_cents` is the amount less the parts paid, and `due_cents` is what is still to come; a part voids on its own. A deposit not yet with the supplier is still taken in full.
 - In 1.0.38: **Set off with supplier** on a customer's page (a customer who is also a supplier, e.g. Mohsan Ashraf = Al Toyor Travel SUP-0011): their open invoices and owed deposits against our open bills, for the same amount, through account 1050 Set-off Clearing (always zero). It is a receipt "Set off · <supplier>" plus a supplier payment "Set off · <customer>"; voiding either voids both. It needs Edit rights for Sales and Suppliers (permissions.js), and the Reconcile page has a 13th check that 1050 is zero.
 - In 1.0.38: on the supplier statement a supplier credit lists the bills it was used on ("2 bills ▸", "Adjusted BILL-…") and the rest of its note on the second line. A long name no longer hides the list button. Turning Details on opens every list under the lines, as in print.
+- Not released yet (after 1.0.38): a visa invoice's Record payment takes the visa's due deposit too (as a Receive payment); a supplier payment by Credit card needs the order number or website as Reference.
 - Not released yet (after 1.0.38): audit fixes. A set off voided the same day it was typed voids both sides today; a deposit part paid by a receipt is undone only by voiding that receipt; 1200 is `SYSTEM_CODES.PREPAYMENTS`.
 - In 1.0.37: Record advance can take a customer's old deposit given back by a supplier ("Received into: 1200 Prepayments"); it moves no money and the DSR does not count it as received. Supplier statements show a supplier credit's note (its first line) on the line.
 - In 1.0.37: the dashboard's "Portal wallets" card shows prepaid wallets only (it also added money paid ahead to credit suppliers such as HolidaySpace).
@@ -163,7 +164,6 @@ Waiting on the owner:
 - `data/` in this folder can go to the Trash if the owner no longer needs it. Only the owner may move it.
 
 Later (only when asked):
-- From the deposit mockups, not built yet: due deposits in the invoice's own Record payment.
 - A credit supplier returning a deposit by reducing what we owe (now only a return into bank, cash or a wallet is possible).
 - VAT.
 - Help panel, further phases.
