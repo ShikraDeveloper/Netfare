@@ -1,6 +1,7 @@
 'use strict';
 
 const { dateISO, notFound, todayISO, maskPassport } = require('../util');
+const { oldDepositSql } = require('../accounting');
 
 function normalizeRange({ from, to } = {}) {
   let start = from ? dateISO(from, 'From date') : '';
@@ -597,7 +598,7 @@ function customerAdvances(db, customerId, range) {
                a.amount_cents - COALESCE((SELECT SUM(p.amount_cents) FROM payments p
                  WHERE p.advance_id = a.id AND p.from_receipt = 1 AND p.status = 'posted'), 0) AS amount_cents,
                b.number AS booking_number, v.number AS visa_number, '' AS invoice_number
-, a.created_at AS created_at, a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
+, a.created_at AS created_at, a.reference AS advance_reference, ${oldDepositSql('a')} AS old_deposit
         FROM customer_advances a
         LEFT JOIN bookings b ON b.id = a.booking_id
         LEFT JOIN visa_applications v ON v.id = a.visa_id
@@ -607,7 +608,7 @@ function customerAdvances(db, customerId, range) {
     ...db.prepare(`
       SELECT 'applied' AS event_type, p.id, a.number AS reference, p.payment_date AS date, p.amount_cents,
              '' AS booking_number, '' AS visa_number, i.number AS invoice_number
-, p.created_at AS created_at, a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
+, p.created_at AS created_at, a.reference AS advance_reference, ${oldDepositSql('a')} AS old_deposit
       FROM payments p
       JOIN customer_advances a ON a.id = p.advance_id
       JOIN invoices i ON i.id = p.invoice_id
@@ -616,7 +617,7 @@ function customerAdvances(db, customerId, range) {
     ...db.prepare(`
       SELECT 'refunded' AS event_type, r.id, a.number AS reference, r.refund_date AS date, r.amount_cents,
              '' AS booking_number, '' AS visa_number, '' AS invoice_number
-, r.created_at AS created_at, a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
+, r.created_at AS created_at, a.reference AS advance_reference, ${oldDepositSql('a')} AS old_deposit
       FROM refunds r
       JOIN customer_advances a ON a.id = r.advance_id
       WHERE a.customer_id = ? AND a.voided_at IS NULL AND r.status = 'paid'

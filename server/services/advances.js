@@ -131,7 +131,7 @@ function createAdvance(db, payload, { receipt = false, shares = [], setOff = fal
     if (!account.is_active) throw bad('That deposit account is archived');
     // A customer's old deposit that a supplier gave back to us (held in 1200
     // Prepayments) can go on their account as an advance: no money moves.
-    const fromPrepayment = account.code === '1200' && !receipt;
+    const fromPrepayment = account.code === SYSTEM_CODES.PREPAYMENTS && !receipt;
     const intoSetOff = setOff && receipt && account.code === SYSTEM_CODES.SET_OFF;
     if (!isCashAccount(account) && !fromPrepayment && !intoSetOff) throw bad('Deposit account must be an active cash or bank account');
     if (fromPrepayment && Number(payload.bank_charges_cents)) throw bad('No bank charges on an advance from an old deposit');
@@ -430,7 +430,8 @@ function voidAdvance(db, id, payload = {}, { fromSetOff = false } = {}) {
       UPDATE customer_advances SET void_entry_id = ?, voided_at = datetime('now'),
         applied_cents = 0, refunded_cents = 0 WHERE id = ?
     `).run(voidEntryId, advance.id);
-    const mistake = mistakeFixedSameDay(db, advance, lastEntryBefore);
+    // A set off's two sides void together on today: re-dating one would leave 1050 open between the dates.
+    const mistake = !fromSetOff && mistakeFixedSameDay(db, advance, lastEntryBefore);
     audit.record(db, {
       entity_type: 'customer_advance',
       entity_id: advance.id,

@@ -1297,6 +1297,18 @@ Verification:
   - ADV-2026-0004 reference "mateen begum · SCN-2026-0003".
   - sumaia salem's 970 on Mohsan: Record advance from 1200, plus a journal Dr 3900 / Cr 1200, plus a Refund if it was paid back.
 
+### Audit fixes after 1.0.38: set off voids, deposit paid by receipt, old deposit code
+
+**Why:** the owner ran `/ponytail-audit` on the 1.0.38 work and said "Fix ALL".
+
+**What:**
+1. A set off typed today for an earlier date and voided today is no longer moved to its own date on one side only. Both sides (receipt and supplier payment) void today, so 1050 Set-off Clearing stays at zero on every date (`advances.js`, `!fromSetOff`).
+2. A deposit part paid through Receive payment can't be undone from the deposit card any more. The card says to void the receipt instead, so the receipt and the deposit stay in step (`visa-deposits.js` `voidLastEvent`).
+3. The browser test for Set off now checks that the customer's side is cut to the bill (two invoices, 1,030 + 470 against a 1,500 bill; 130 still owed).
+4. The code 1200 (old deposit given back) is one constant, `SYSTEM_CODES.PREPAYMENTS`, with one SQL helper `oldDepositSql`, used in the statement, refunds, DSR, customer balances and advances.
+
+**Checked:** `npm run check` OK; `npm test` 420 pass, 0 fail; `npm run test:e2e` 63 pass, 0 fail.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

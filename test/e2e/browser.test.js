@@ -2928,6 +2928,10 @@ test('a customer who is also a supplier: Set off clears an invoice against a bil
     customer_id: customer.id, issue_date: today, status: 'sent',
     items: [{ description: 'Visa', quantity: 1, unit_price_cents: 103_000, account_id: code('4300') }],
   });
+  const second = await postJson(baseUrl, '/api/invoices', {
+    customer_id: customer.id, issue_date: today, status: 'sent',
+    items: [{ description: 'Visa', quantity: 1, unit_price_cents: 60_000, account_id: code('4300') }],
+  });
   const bill = await postJson(baseUrl, '/api/bills', {
     vendor_id: vendor.id, bill_date: today, due_date: today, status: 'received',
     items: [{ description: 'Air ticket', quantity: 1, unit_price_cents: 150_000, account_id: code('5000') }],
@@ -2939,12 +2943,16 @@ test('a customer who is also a supplier: Set off clears an invoice against a bil
   const dialog = page.locator('[role="dialog"]');
   await dialog.locator('#so-vendor').selectOption(String(vendor.id));
   await dialog.locator(`[data-bill-share="${bill.id}"]`).waitFor();
-  assert.equal(await dialog.locator(`[data-bill-share="${bill.id}"]`).inputValue(), '1030.00', 'the bill takes what the customer owes');
+  // They owe 1,630, we owe 1,500: their side is cut to the bill, oldest invoice first.
+  assert.equal(await dialog.locator(`[data-invoice="${invoice.id}"]`).inputValue(), '1030.00');
+  assert.equal(await dialog.locator(`[data-invoice="${second.id}"]`).inputValue(), '470.00', 'cut to what we owe');
+  assert.equal(await dialog.locator(`[data-bill-share="${bill.id}"]`).inputValue(), '1500.00');
   await dialog.locator('[data-submit]').click();
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
 
   assert.equal((await getJson(baseUrl, `/api/invoices/${invoice.id}`)).balance_cents, 0);
-  assert.equal((await getJson(baseUrl, `/api/bills/${bill.id}`)).balance_cents, 47_000, 'we still owe 470');
+  assert.equal((await getJson(baseUrl, `/api/invoices/${second.id}`)).balance_cents, 13_000, 'they still owe 130');
+  assert.equal((await getJson(baseUrl, `/api/bills/${bill.id}`)).balance_cents, 0);
   const cashAfter = (await getJson(baseUrl, '/api/accounts')).filter((row) => row.is_cash).map((row) => row.balance_cents);
   assert.deepEqual(cashAfter, cashBefore, 'no cash or bank moved');
   const customerLines = (await getJson(baseUrl, `/api/customers/${customer.id}/statement`)).transactions;

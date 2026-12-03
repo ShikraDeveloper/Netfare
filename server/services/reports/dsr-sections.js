@@ -4,7 +4,7 @@
 // how each sale was settled, cancellations and refunds, money collected for
 // older invoices, money paid out, and a cash and bank summary.
 
-const { SYSTEM_CODES } = require('../../accounting');
+const { SYSTEM_CODES, oldDepositSql } = require('../../accounting');
 
 const FEE_CODES = new Set(['4300', '4310']);
 
@@ -222,7 +222,7 @@ function dsrSections(db, start, end, items) {
            c.name AS customer_name,
            x.number AS cancellation_number, i.number AS invoice_number,
            a.number AS advance_number, cn.number AS credit_number, dp.number AS deposit_number,
-           a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
+           a.reference AS advance_reference, ${oldDepositSql('a')} AS old_deposit
     FROM refunds r
     JOIN customers c ON c.id = r.party_id
     LEFT JOIN cancellations x ON x.id = r.cancellation_id

@@ -656,6 +656,11 @@ function voidLastEvent(db, id, payload = {}) {
     if (last?.event_type === 'collect' && last.account_id === systemAccount(db, SYSTEM_CODES.SET_OFF, 'Set-off Clearing').id) {
       throw bad(`Deposit ${deposit.number} was cleared in set off ${last.reference}. Void that supplier payment or receipt instead (it undoes both sides).`);
     }
+    // Paid with a receipt (Receive payment): undone with that receipt, so the two stay in step.
+    if (last?.event_type === 'collect' && last.reference
+      && db.prepare('SELECT 1 FROM customer_advances WHERE number = ? AND voided_at IS NULL').get(last.reference)) {
+      throw bad(`Deposit ${deposit.number} was paid with receipt ${last.reference}. Void that receipt instead.`);
+    }
     if (!last && deposit.is_due) {
       // Not received yet: only what the customer owed was posted, if anything.
       if (deposit.due_entry_id) {

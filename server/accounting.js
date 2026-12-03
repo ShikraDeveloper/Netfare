@@ -24,7 +24,12 @@ const SYSTEM_CODES = {
   CARD_CLEARING: '1030',
   // A set off (customer who is also a supplier): in and out in one go, so always back at zero.
   SET_OFF: '1050',
+  // An old security deposit given back by a supplier is received into it (named "Security deposit (old)").
+  PREPAYMENTS: '1200',
 };
+
+// SQL: is advance <alias> an old deposit given back (received into 1200)?
+const oldDepositSql = (alias) => `(SELECT code FROM accounts WHERE id = ${alias}.deposit_account_id) = '${SYSTEM_CODES.PREPAYMENTS}'`;
 
 // Accounts that are maintained by a subledger. Manual journals may not post
 // to them because doing so breaks aging, statements and reconciliation.
@@ -273,6 +278,7 @@ function bankChargeLines(db, charges, bankAccount, label) {
 
 module.exports = {
   SYSTEM_CODES,
+  oldDepositSql,
   bankChargesCents,
   bankChargeLines,
   CONTROL_ACCOUNT_CODES,

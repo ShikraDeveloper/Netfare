@@ -159,6 +159,7 @@ test('an owed deposit paid in parts: 170 by set off, the rest from the bank, and
   assert.deepEqual([dueOf().owed_cents, dueOf().is_due, dueOf().collected_cents], [0, 0, 204_000]);
   assert.deepEqual([balance('1010') - before.bank, balance('1160') - before.owed, balance('2400') - before.advances], [189_000, -204_000, -2_000]);
   assert.throws(() => deposits.receiveDeposit(db, deposit.id, { account_id: bank.id }), /already received/);
+  assert.throws(() => deposits.voidLastEvent(db, deposit.id, { remarks: 'x' }), new RegExp(`receipt ${receipt.number}`), 'undone with its receipt');
   checksMatch();
 
   // The customer statement names the deposit under its visa line, with each part.
@@ -180,4 +181,30 @@ test('an owed deposit paid in parts: 170 by set off, the rest from the bank, and
   }).applications[0].deposits[0];
   assert.throws(() => deposits.receiveDeposit(db, plain.id, { account_id: bank.id, amount_cents: 10_000 }), /taken in full/);
   assert.throws(() => deposits.receiveDeposit(db, deposit.id, { account_id: bank.id, amount_cents: 20_000 }), /Only 170.00/);
+});
+
+test('a set off typed today for an earlier day and voided today: both sides void today, 1050 stays at zero every day', () => {
+  const { invoiceId } = owingCustomer();
+  const earlier = require('../server/util').addDays(day, -3);
+  db.prepare('UPDATE invoices SET issue_date = ? WHERE id = ?').run(earlier, invoiceId);
+  const bill = bills.createBill(db, {
+    vendor_id: travelId, bill_date: earlier, due_date: earlier, status: 'received',
+    items: [{ description: 'Air ticket', quantity: 1, unit_price_cents: 103_000, account_id: account('5000').id }],
+  });
+  const { supplier_payment: spay, receipt } = createSetOff(db, {
+    customer_id: customerId, vendor_id: travelId, date: earlier, amount_cents: 103_000,
+    invoices: [{ invoice_id: invoiceId, amount_cents: 103_000 }], bills: [{ bill_id: bill.id, amount_cents: 103_000 }],
+  });
+  advances.voidAdvance(db, receipt.id, { remarks: 'wrong supplier' });
+  const voidDates = db.prepare(`
+    SELECT DISTINCT j.entry_date FROM journal_entries j WHERE j.id IN (
+      (SELECT void_entry_id FROM customer_advances WHERE id = ?), (SELECT void_entry_id FROM supplier_payments WHERE id = ?))
+  `).all(receipt.id, spay.id).map((row) => row.entry_date);
+  assert.deepEqual(voidDates, [day], 'both voids on the same day');
+  const clearingOn = (date) => db.prepare(`
+    SELECT COALESCE(SUM(l.debit_cents - l.credit_cents), 0) AS n FROM journal_lines l
+    JOIN journal_entries j ON j.id = l.entry_id JOIN accounts a ON a.id = l.account_id WHERE a.code = '1050' AND j.entry_date <= ?
+  `).get(date).n;
+  assert.equal(clearingOn(earlier), 0);
+  assert.equal(clearingOn(day), 0);
 });

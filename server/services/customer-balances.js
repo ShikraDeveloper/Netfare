@@ -1,7 +1,7 @@
 'use strict';
 
 const { notFound, todayISO } = require('../util');
-const { invoiceDisplayStatus } = require('../accounting');
+const { invoiceDisplayStatus, oldDepositSql } = require('../accounting');
 const workflows = require('../workflows');
 
 // Every balance here is derived from the live accounting documents. Nothing is
@@ -139,7 +139,7 @@ function customerAdvances(db, customerId) {
     SELECT a.*, b.number AS booking_number, v.number AS visa_number,
            (a.amount_cents - a.applied_cents - a.refunded_cents) AS remaining_cents,
            -- An old security deposit a supplier gave back (1200 Prepayments), not money paid in.
-           (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
+           ${oldDepositSql('a')} AS old_deposit
     FROM customer_advances a
     LEFT JOIN bookings b ON b.id = a.booking_id
     LEFT JOIN visa_applications v ON v.id = a.visa_id
