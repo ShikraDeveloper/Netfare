@@ -597,7 +597,7 @@ function customerAdvances(db, customerId, range) {
                a.amount_cents - COALESCE((SELECT SUM(p.amount_cents) FROM payments p
                  WHERE p.advance_id = a.id AND p.from_receipt = 1 AND p.status = 'posted'), 0) AS amount_cents,
                b.number AS booking_number, v.number AS visa_number, '' AS invoice_number
-, a.created_at AS created_at
+, a.created_at AS created_at, a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
         FROM customer_advances a
         LEFT JOIN bookings b ON b.id = a.booking_id
         LEFT JOIN visa_applications v ON v.id = a.visa_id
@@ -607,7 +607,7 @@ function customerAdvances(db, customerId, range) {
     ...db.prepare(`
       SELECT 'applied' AS event_type, p.id, a.number AS reference, p.payment_date AS date, p.amount_cents,
              '' AS booking_number, '' AS visa_number, i.number AS invoice_number
-, p.created_at AS created_at
+, p.created_at AS created_at, a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
       FROM payments p
       JOIN customer_advances a ON a.id = p.advance_id
       JOIN invoices i ON i.id = p.invoice_id
@@ -616,7 +616,7 @@ function customerAdvances(db, customerId, range) {
     ...db.prepare(`
       SELECT 'refunded' AS event_type, r.id, a.number AS reference, r.refund_date AS date, r.amount_cents,
              '' AS booking_number, '' AS visa_number, '' AS invoice_number
-, r.created_at AS created_at
+, r.created_at AS created_at, a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
       FROM refunds r
       JOIN customer_advances a ON a.id = r.advance_id
       WHERE a.customer_id = ? AND a.voided_at IS NULL AND r.status = 'paid'
@@ -628,9 +628,12 @@ function customerAdvances(db, customerId, range) {
   const described = rows.map((row) => {
     if (row.event_type === 'received') {
       const job = row.booking_number ? ` · booking ${row.booking_number}` : row.visa_number ? ` · visa ${row.visa_number}` : '';
+      // An old security deposit a supplier gave back (1200): named as a deposit, with whose it was.
+      if (row.old_deposit) return { ...row, description: ['Security deposit returned by supplier', row.advance_reference].filter(Boolean).join(' · '), debit_cents: 0, credit_cents: row.amount_cents };
       return { ...row, description: `Advance received${job}`, debit_cents: 0, credit_cents: row.amount_cents };
     }
     if (row.event_type === 'applied') return { ...row, description: `Advance used to pay invoice ${row.invoice_number}`, debit_cents: row.amount_cents, credit_cents: 0 };
+    if (row.old_deposit) return { ...row, description: ['Security deposit refunded', row.advance_reference].filter(Boolean).join(' · '), debit_cents: row.amount_cents, credit_cents: 0 };
     return { ...row, description: 'Advance refunded', debit_cents: row.amount_cents, credit_cents: 0 };
   });
   const movement = (row) => row.credit_cents - row.debit_cents;

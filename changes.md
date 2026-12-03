@@ -1262,6 +1262,20 @@ Verification:
 - **What:** Only the label in `dsr-sections.js` changed. The amounts and the checks are the same.
 - **Checked:** `npm run check`, `npm test` 419 of 419, `npm run test:e2e` 63 of 63.
 
+### Old security deposit given back: named as a deposit, not an advance
+
+- **Why:** REF-2026-0001 (Amjad Baig, 970.00, 30 Nov) refunded ADV-2026-0004, an old security deposit a supplier gave back (recorded with "Received into: 1200 Prepayments"). The customer statement, the Refunds list and the DSR all called it an advance. The owner: "jo humne security refund kiya tha customer ko customer statement me uski details sai nai hy or baki jaga b advance refund dikh raha sahi details anni chaiye uski right ?". The mockup was approved ("Haan, bana do").
+- **What:**
+  - An advance received into 1200 is now named as an old security deposit wherever it shows. The advance's Reference (whose deposit it was, and the supplier credit) follows the name.
+    - Customer statement: "Security deposit returned by supplier · …" and "Security deposit refunded · …".
+    - Refunds list: "Security deposit (old)".
+    - Refund page: "Security deposit (old, with supplier)".
+    - DSR refunds: "Security deposit (old) · …".
+    - Customer page: "Security deposit (old)" in place of "Unallocated".
+  - Record advance: when 1200 is chosen, Reference is required ("Whose deposit · supplier credit").
+  - A new pencil button on the customer page edits only an advance's Reference (`POST /advances/:id/reference`; no money, kept in the audit log). This lets ADV-2026-0004 be given its applicant now.
+- **Checked:** `npm run check`. `npm test` 419 of 419; the old-deposit test in `test/advance-fixes.test.js` now also checks the reference rule, the reference edit, the statement lines, the refunds list and the DSR. `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

@@ -45,6 +45,10 @@ router.post('/:id/correct', (req, res) => {
   res.json(corrections.correct(db, 'advance', Number(req.params.id), req.body || {}));
 });
 
+router.post('/:id/reference', (req, res) => {
+  res.json(service.editReference(db, Number(req.params.id), req.body || {}));
+});
+
 router.post('/:id/void', (req, res) => {
   res.json(service.voidAdvance(db, Number(req.params.id), req.body || {}));
 });

@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { can } from '../store.js';
 import { openReminderForm } from '../reminders.js';
 import { attachmentFoldHtml, bindAttachmentSection, loadAttachments } from '../attachments.js';
-import { openApplyAdvance, openReceivePayment, openRecordAdvance, openRefundAdvance, voidAdvance } from './customer-advance-modals.js';
+import { openApplyAdvance, openEditReference, openReceivePayment, openRecordAdvance, openRefundAdvance, voidAdvance } from './customer-advance-modals.js';
 import { openSetOff } from './set-off.js';
 import { bindCorrections, correctButtonHtml } from '../corrections.js';
 import {
@@ -87,7 +87,10 @@ function receiptRows(receipts) {
 
 function advanceRows(advances) {
   return advances.map((advance) => {
-    const source = advance.booking_id
+    const source = advance.old_deposit
+      ? `<div>Security deposit (old)</div><div class="cell-sub">${esc(advance.reference || 'Whose? Add the reference')}
+          <button class="btn btn-ghost btn-sm" data-advance-reference="${advance.id}" aria-label="Edit the reference of ${esc(advance.number)}">${icon('edit', 14)}</button></div>`
+      : advance.booking_id
       ? `<a href="#/bookings/${advance.booking_id}">${esc(advance.booking_number)}</a>`
       : advance.visa_id
         ? `<a href="#/visas/${advance.visa_id}">${esc(advance.visa_number)}</a>`
@@ -254,6 +257,8 @@ export async function render(container, { params } = {}) {
     if (apply) return openApplyAdvance(advanceById.get(apply.dataset.advanceApply), customer.id, refresh);
     const refund = event.target.closest('[data-advance-refund]');
     if (refund) return openRefundAdvance(advanceById.get(refund.dataset.advanceRefund), refresh);
+    const reference = event.target.closest('[data-advance-reference]');
+    if (reference) return openEditReference(advanceById.get(reference.dataset.advanceReference), refresh);
     const voidButton = event.target.closest('[data-void-advance]');
     if (voidButton) return voidAdvance(advanceById.get(voidButton.dataset.voidAdvance), refresh);
     if (event.target.closest('a, button')) return;

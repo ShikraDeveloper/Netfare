@@ -135,6 +135,8 @@ function createAdvance(db, payload, { receipt = false, shares = [], setOff = fal
     const intoSetOff = setOff && receipt && account.code === SYSTEM_CODES.SET_OFF;
     if (!isCashAccount(account) && !fromPrepayment && !intoSetOff) throw bad('Deposit account must be an active cash or bank account');
     if (fromPrepayment && Number(payload.bank_charges_cents)) throw bad('No bank charges on an advance from an old deposit');
+    // Its statement, refund and DSR lines name the deposit from this text.
+    if (fromPrepayment && !String(payload.reference || '').trim()) throw bad('Reference: enter whose deposit it was and the supplier credit, e.g. "mateen begum · SCN-2026-0003"');
 
     const advancesAccount = systemAccount(db, ADVANCE_ACCOUNT, 'Contract Liabilities (Customer Advances)');
     // The customer's money counts in full; what the bank keeps is our cost.
@@ -344,6 +346,20 @@ function mistakeFixedSameDay(db, advance, lastEntryBefore) {
   return true;
 }
 
+// Only the reference text changes (no money): e.g. to name an old deposit's applicant later.
+function editReference(db, id, payload = {}) {
+  const advance = db.prepare('SELECT * FROM customer_advances WHERE id = ?').get(id);
+  if (!advance) throw notFound('Advance not found');
+  if (advance.voided_at) throw bad('This advance is void');
+  const reference = optionalStr(payload.reference, 'Reference', 200);
+  db.prepare('UPDATE customer_advances SET reference = ? WHERE id = ?').run(reference, advance.id);
+  audit.record(db, {
+    entity_type: 'customer_advance', entity_id: advance.id, entity_number: advance.number, action: 'update',
+    remarks: `Reference: "${advance.reference || ''}" → "${reference}"`, amount_cents: advance.amount_cents,
+  });
+  return getAdvance(db, advance.id);
+}
+
 function voidAdvance(db, id, payload = {}, { fromSetOff = false } = {}) {
   return db.transaction(() => {
     const advance = db.prepare('SELECT * FROM customer_advances WHERE id = ?').get(id);
@@ -543,5 +559,6 @@ module.exports = {
   createAdvance,
   applyAdvance,
   refundAdvance,
+  editReference,
   voidAdvance,
 };

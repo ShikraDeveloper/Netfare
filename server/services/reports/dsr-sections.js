@@ -221,7 +221,8 @@ function dsrSections(db, start, end, items) {
     SELECT r.id, r.number, r.refund_date AS date, r.created_at, r.amount_cents, r.method,
            c.name AS customer_name,
            x.number AS cancellation_number, i.number AS invoice_number,
-           a.number AS advance_number, cn.number AS credit_number, dp.number AS deposit_number
+           a.number AS advance_number, cn.number AS credit_number, dp.number AS deposit_number,
+           a.reference AS advance_reference, (SELECT code FROM accounts WHERE id = a.deposit_account_id) = '1200' AS old_deposit
     FROM refunds r
     JOIN customers c ON c.id = r.party_id
     LEFT JOIN cancellations x ON x.id = r.cancellation_id
@@ -237,6 +238,7 @@ function dsrSections(db, start, end, items) {
     against: row.deposit_number
       ? `Visa deposit ${row.deposit_number}`
       : row.cancellation_number ? `Cancellation ${row.cancellation_number}`
+      : row.old_deposit ? ['Security deposit (old)', row.advance_reference || row.advance_number].join(' · ')
       : row.advance_number ? `Advance ${row.advance_number}`
         : row.credit_number ? `Credit note ${row.credit_number}`
           : row.invoice_number ? `Invoice ${row.invoice_number}` : '',

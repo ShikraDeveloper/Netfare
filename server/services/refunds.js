@@ -33,7 +33,8 @@ const refundSelect = `
          i.number AS invoice_number, b.number AS bill_number,
          p.number AS payment_number, bp.number AS bill_payment_number,
          cc.number AS cancellation_number, scn.number AS supplier_credit_number,
-         adv.number AS advance_number, ccn.number AS credit_note_number,
+         adv.number AS advance_number, adv.reference AS advance_reference, ccn.number AS credit_note_number,
+         (SELECT code FROM accounts WHERE id = adv.deposit_account_id) = '1200' AS old_deposit,
          dep.number AS deposit_number, dep.visa_id AS deposit_visa_id,
          a.code AS account_code, a.name AS account_name
   FROM refunds r

@@ -34,7 +34,7 @@ const REFUND_SOURCE_LABELS = {
 
 function sourceBadge(refund) {
   const type = refund.source_type || 'invoice';
-  const label = REFUND_SOURCE_LABELS[type] || 'Payment';
+  const label = refund.old_deposit ? 'Security deposit (old)' : REFUND_SOURCE_LABELS[type] || 'Payment';
   return `<span class="source source-${esc(type)}">${esc(label)}</span>`;
 }
 

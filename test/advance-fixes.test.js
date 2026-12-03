@@ -152,6 +152,15 @@ test("a customer's old deposit given back by a supplier goes on their account fr
   assert.throws(() => advanceService.createAdvance(db, { customer_id: owner, amount_cents: 1_000, deposit_account_id: account('4300').id }), /cash or bank/);
   advanceService.refundAdvance(db, advance.id, { payment_account_id: account('1010').id, refund_date: day, method: 'Bank transfer' });
   assert.equal(bal('1010') - before.bank, -97_000, 'the bank pays when she is paid back');
+
+  // Named as a security deposit, not an advance, wherever it shows; its reference says whose.
+  assert.throws(() => advanceService.createAdvance(db, { customer_id: owner, amount_cents: 1_000, deposit_account_id: account('1200').id }), /Reference/);
+  advanceService.editReference(db, advance.id, { reference: 'mateen begum · SCN-2026-0003' });
+  const held = statements.customerStatement(db, owner, {}).advances.transactions.map((row) => row.description);
+  assert.deepEqual(held, ['Security deposit returned by supplier · mateen begum · SCN-2026-0003', 'Security deposit refunded · mateen begum · SCN-2026-0003']);
+  const refund = require('../server/services/refunds').listRefunds(db, {}).find((row) => row.advance_id === advance.id);
+  assert.equal(Boolean(refund.old_deposit), true);
+  assert.equal(dailySales(db, day, day).sections.refunds.find((row) => row.number === refund.number).against, 'Security deposit (old) · mateen begum · SCN-2026-0003');
   const checks = reconciliation.reconciliationSummary(db).checks;
   for (const key of ['customer_advances', 'trial_balance']) assert.equal(checks.find((c) => c.key === key).matched, true, key);
 });

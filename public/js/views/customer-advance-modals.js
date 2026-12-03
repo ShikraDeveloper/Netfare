@@ -35,7 +35,15 @@ export function openRecordAdvance(customer, onDone) {
     </div>`,
     submitLabel: 'Record advance',
     onMount(overlay) {
-      bindMethodAccount(overlay.querySelector('#ca-method'), overlay.querySelector('#ca-account'), depositAccounts().accounts);
+      const accountSelect = overlay.querySelector('#ca-account');
+      const ref = overlay.querySelector('#ca-ref');
+      bindMethodAccount(overlay.querySelector('#ca-method'), accountSelect, depositAccounts().accounts);
+      // An old deposit is named by its reference everywhere it shows, so it is needed.
+      accountSelect.addEventListener('change', () => {
+        const old = Boolean(accountSelect.selectedOptions[0]?.hasAttribute('data-old-deposit'));
+        ref.required = old;
+        ref.placeholder = old ? 'Whose deposit · supplier credit, e.g. mateen begum · SCN-2026-0003' : 'Optional';
+      });
     },
     async onSubmit(form) {
       const advance = await api.post('/advances', {
@@ -47,6 +55,21 @@ export function openRecordAdvance(customer, onDone) {
         reference: form.querySelector('#ca-ref').value,
       });
       toast(`Advance ${advance.number} recorded`);
+      onDone();
+    },
+  });
+}
+
+// Only the reference text: e.g. whose old deposit it was, added later.
+export function openEditReference(advance, onDone) {
+  openModal({
+    title: `Reference of ${advance.number}`,
+    body: `<div class="field"><label for="ar-ref">Reference</label><input class="input" id="ar-ref" autocomplete="off" maxlength="200" value="${esc(advance.reference || '')}"
+      placeholder="${advance.old_deposit ? 'Whose deposit · supplier credit, e.g. mateen begum · SCN-2026-0003' : ''}"></div>`,
+    submitLabel: 'Save',
+    async onSubmit(form) {
+      await api.post(`/advances/${advance.id}/reference`, { reference: form.querySelector('#ar-ref').value });
+      toast('Reference saved');
       onDone();
     },
   });

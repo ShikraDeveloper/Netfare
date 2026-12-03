@@ -56,6 +56,17 @@ function sourceInfo(refund, isCustomer) {
         voidElsewhere: 'Void deposit refunds from the Security deposit card on the visa page, so the deposit held is restored.',
       };
     case 'advance':
+      // An old security deposit a supplier gave back, put on the customer as an advance.
+      if (refund.old_deposit) {
+        return {
+          label: 'Security deposit (old, with supplier)',
+          href: '',
+          icon: 'wallet',
+          amountLabel: 'Deposit amount',
+          description: ['Refund of an old security deposit', refund.advance_reference].filter(Boolean).join(' · '),
+          voidMessage: 'the deposit will be held for the customer again by {amount}.',
+        };
+      }
       return {
         label: 'Customer advance',
         href: '',
