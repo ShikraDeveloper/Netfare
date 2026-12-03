@@ -813,10 +813,11 @@ a.tn-account-item { text-decoration: none; box-sizing: border-box; }
 .tn-account-item:hover, .tn-account-item:focus-visible { background: var(--surface-2); }
 .tn-account-item .icon { color: var(--muted); }
 /* Eight groups: make room step by step as the screen narrows. */
+/* The top menu's search is an icon; on click the search box grows out of it (below). */
+html.menu-top .tn-search { width: 34px; padding: 0; justify-content: center; }
+html.menu-top .tn-search span, html.menu-top .tn-search kbd { display: none; }
 @media (max-width: 1440px) {
   html.menu-top .tn-org-text { display: none; }
-  html.menu-top .tn-search { width: auto; }
-  html.menu-top .tn-search span, html.menu-top .tn-search kbd { display: none; }
 }
 @media (max-width: 1359px) {
   html.menu-top .tn-trigger .icon:first-child, html.menu-top .tn-link .icon { display: none; }
@@ -839,6 +840,16 @@ a.tn-account-item { text-decoration: none; box-sizing: border-box; }
 .nf-search-text small { display: block; color: var(--muted); font-size: 11.5px; }
 .nf-search-kind { font-size: 11px; color: var(--muted-2); }
 .nf-search-empty { padding: 18px 12px; color: var(--muted); font-size: 13px; }
+/* Top menu: the box opens at the search icon (top right) and widens to the left. */
+html.menu-top .nf-search-overlay { justify-content: flex-end; padding: 13px 22px 16px; }
+html.menu-top .nf-search { animation: nf-widen var(--t-base, 0.22s) var(--t-ease-out, ease-out); }
+@keyframes nf-widen {
+  from { width: 34px; max-height: 34px; opacity: 0.6; }
+  to { width: min(620px, 100%); max-height: 80vh; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.menu-top .nf-search { animation: none; }
+}
 
 /* Side menu polish: rounder active pill with an accent bar */
 .nav-item { border-radius: 9px; }

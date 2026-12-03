@@ -1355,6 +1355,14 @@ Verification:
 
 **Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail. On the live-copy demo the account menu shows Settings at the top; the side menu's bottom shows the gear (the name is cut a little shorter there).
 
+### Top menu: search is an icon that widens into the search box
+
+**Why:** the owner sent a screenshot at 1453px wide where Reports ran under the Search box: "report or search box apas me mil rahay hy searc ka icon banao bus click keray to wide ho jay without break anything animation k sath".
+
+**What:** In the top menu the search is always an icon (the "/" and Ctrl/⌘ K shortcuts still work). Clicking it opens the same search box at the top right, growing from the icon's width to full width (0.22s; no movement with "reduce motion"). The company name still hides at 1440px and below. The side menu's search is unchanged.
+
+**Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail. On the live-copy demo at 1453, 1441, 1360 and 1024px the groups end before the search icon. The box widens from about 460px to 620px while opening and closes with Esc.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
