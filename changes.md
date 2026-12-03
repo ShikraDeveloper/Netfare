@@ -1375,6 +1375,20 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 422/422 (new test: a card quick expense needs the order number), `npm run test:e2e` 65/65. Computed colours on 10 screens in light and dark compared before and after: no element changed colour.
 
+### Ledger look: black and white, colour only for meaning
+
+**Why:** the owner compared three looks and the Shikra brand, said "i think c wala ziada classic lagta hy", then "C bana do".
+
+**What:**
+- New colours in `theme.css`, light and dark: black ink on white (light), white ink on near-black (dark). Green is money in, red is money due; the old sky blue is gone from the app.
+- The side menu is light grey with a line on its right (it was navy). Its logo is the dark one in light and the white one in dark.
+- System font instead of Quicksand and Bricolage Grotesque; the two font files and `fonts.css` are deleted. Headings are lighter, amounts use even digits.
+- Smaller corners (8px), no shadows on cards and buttons, no dots or glow behind the page.
+- Settings → Appearance swatches show the new colours.
+- Not changed: the invoice and statement colours (Settings → Documents; the live books use navy and #2960e7), and printing.
+
+**Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65 (the WCAG check found a white-on-grey chip in Accounts; fixed). Dashboard, Invoices, an invoice and the DSR looked at in light and dark on a copy of the books.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

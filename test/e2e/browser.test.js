@@ -297,7 +297,7 @@ test('app shell, skip link, keyboard row and console health', async () => {
   await openRoute('/dashboard');
   assert.match(await page.title(), /Netfare/);
   // Netfare brand: sidebar logo loads, favicon points at the logo kit.
-  const logo = page.locator('.sidebar .brand-logo');
+  const logo = page.locator('.sidebar .brand-logo-light');
   assert.equal(await logo.getAttribute('alt'), 'Netfare');
   assert.ok(await logo.evaluate((img) => img.complete && img.naturalWidth > 0), 'Sidebar logo loads');
   assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/brand/netfare-icon.svg');
