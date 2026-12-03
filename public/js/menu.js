@@ -13,7 +13,10 @@ export const MENU_GROUPS = [
     icon: 'home',
     items: [
       { section: 'dashboard', href: '#/dashboard', icon: 'dashboard', label: 'Dashboard', keywords: 'Today at a glance' },
+      // The DSR is checked every day: one click, not Reports → Daily sales.
+      { section: 'daily-sales', href: '#/reports/daily-sales', icon: 'cash', label: 'Daily sales (DSR)', keywords: 'DSR · day end · cash in hand' },
       { section: 'reminders', href: '#/reminders', icon: 'clock', label: 'Reminders', keywords: 'Things to do at a time · alarm' },
+      { section: 'compliance', href: '#/compliance', icon: 'check', label: 'Compliance', keywords: 'Due dates and fees · trade licence' },
     ],
   },
   {
@@ -36,6 +39,7 @@ export const MENU_GROUPS = [
     items: [
       { section: 'invoices', href: '#/invoices', icon: 'invoice', label: 'Invoices', keywords: 'Service invoices and payments' },
       { section: 'customers', href: '#/customers', icon: 'customers', label: 'Customers', keywords: 'Contacts, documents, nationality' },
+      { section: 'customer-balances', href: '#/customer-balances', icon: 'wallet', label: 'Customer balances', keywords: 'Who owes what · Receive payment' },
     ],
     actions: [
       { label: 'New invoice', href: '#/invoices?new=1', area: 'sales' },
@@ -43,29 +47,14 @@ export const MENU_GROUPS = [
     ],
   },
   {
-    key: 'money-back',
-    label: 'Money back',
-    icon: 'undo',
-    items: [
-      { section: 'customer-balances', href: '#/customer-balances', icon: 'wallet', label: 'Customer balances', keywords: 'Who owes what · Receive payment' },
-      { section: 'settlement-queue', href: '#/settlement-queue', icon: 'clock', label: 'Settlements', keywords: 'Refunds and credits waiting' },
-      { section: 'cancellations', href: '#/cancellations', icon: 'x', label: 'Cancellations', keywords: 'Cancelled bookings and visas' },
-      { section: 'refunds', href: '#/refunds', icon: 'arrowUp', label: 'Refunds', keywords: 'Money paid back to customers' },
-      { section: 'credits', href: '#/credits', icon: 'invoice', label: 'Credit notes', keywords: 'Credit kept for customers' },
-    ],
-    actions: [
-      { label: 'New credit note', href: '#/credits?new=1', area: 'refunds' },
-    ],
-  },
-  {
-    key: 'suppliers',
-    label: 'Suppliers',
+    key: 'purchases',
+    label: 'Purchases',
     icon: 'truck',
     items: [
       { section: 'vendors', href: '#/vendors', icon: 'vendors', label: 'Suppliers', keywords: 'Airlines, consolidators, agents' },
       { section: 'bills', href: '#/bills', icon: 'bill', label: 'Bills & expenses', keywords: 'What you owe and pay' },
-      { section: 'supplier-credits', href: '#/supplier-credits', icon: 'bill', label: 'Supplier credits', keywords: 'Credit held with suppliers' },
       { section: 'portals', href: '#/portals', icon: 'wallet', label: 'Portals & wallets', keywords: 'Top-ups and credit accounts' },
+      { section: 'supplier-credits', href: '#/supplier-credits', icon: 'bill', label: 'Supplier credits', keywords: 'Credit held with suppliers' },
     ],
     actions: [
       { label: 'New bill', href: '#/bills?new=1', area: 'suppliers' },
@@ -74,21 +63,45 @@ export const MENU_GROUPS = [
     ],
   },
   {
-    key: 'books',
-    label: 'Bank and books',
+    key: 'banking',
+    label: 'Banking',
     icon: 'bank',
+    // Closed at first so the side menu fits a laptop; opening it is remembered (app.js).
     collapsed: true,
-    columns: 3,
     items: [
       { section: 'banking', href: '#/banking', icon: 'cash', label: 'Banking', keywords: 'Cash and bank' },
-      { section: 'petty-cash', href: '#/petty-cash', icon: 'wallet', label: 'Petty cash', keywords: 'Float and counts' },
       { section: 'card-settlements', href: '#/card-settlements', icon: 'cash', label: 'Card settlements', keywords: 'Gateway payouts' },
-      { section: 'bank-reconciliation', href: '#/bank-reconciliation', icon: 'check', label: 'Bank reconciliation', keywords: 'Match bank statements' },
+      { section: 'petty-cash', href: '#/petty-cash', icon: 'wallet', label: 'Petty cash', keywords: 'Float and counts' },
       { section: 'cheques', href: '#/cheques', icon: 'cheque', label: 'Cheques', keywords: 'Post-dated cheques' },
-      { section: 'compliance', href: '#/compliance', icon: 'check', label: 'Compliance', keywords: 'Due dates and fees' },
-      { section: 'journal', href: '#/journal', icon: 'journal', label: 'Journal', keywords: 'Manual entries' },
+      { section: 'bank-reconciliation', href: '#/bank-reconciliation', icon: 'check', label: 'Bank reconciliation', keywords: 'Match bank statements' },
+    ],
+  },
+  {
+    key: 'refunds',
+    label: 'Cancellations & refunds',
+    // Below 1360px the top menu has no room for the long name (theme.css).
+    shortLabel: 'Refunds',
+    icon: 'undo',
+    collapsed: true,
+    items: [
+      { section: 'cancellations', href: '#/cancellations', icon: 'x', label: 'Cancellations', keywords: 'Cancelled bookings and visas · money back' },
+      { section: 'refunds', href: '#/refunds', icon: 'arrowUp', label: 'Refunds', keywords: 'Money paid back to customers · money back' },
+      { section: 'credits', href: '#/credits', icon: 'invoice', label: 'Credit notes', keywords: 'Credit kept for customers · money back' },
+      { section: 'settlement-queue', href: '#/settlement-queue', icon: 'clock', label: 'Refunds waiting', keywords: 'Settlements · refunds and credits still to settle' },
+    ],
+    actions: [
+      { label: 'New credit note', href: '#/credits?new=1', area: 'refunds' },
+    ],
+  },
+  {
+    key: 'accounting',
+    label: 'Accounting',
+    icon: 'journal',
+    collapsed: true,
+    items: [
+      { section: 'journal', href: '#/journal', icon: 'journal', label: 'Journal', keywords: 'Manual entries · books' },
       { section: 'opening-balances', href: '#/opening-balances', icon: 'journal', label: 'Opening balances', keywords: 'Starting figures' },
-      { section: 'accounts', href: '#/accounts', icon: 'accounts', label: 'Chart of accounts', keywords: 'All accounts' },
+      { section: 'accounts', href: '#/accounts', icon: 'accounts', label: 'Chart of accounts', keywords: 'All accounts · ledger' },
       { section: 'audit-logs', href: '#/audit-logs', icon: 'shield', label: 'Audit log', keywords: 'Who did what' },
     ],
     actions: [
@@ -133,6 +146,7 @@ export const SECTION_AREAS = {
   'supplier-credits': ['suppliers'],
   portals: ['portals'],
   reports: ['reports'],
+  'daily-sales': ['reports'],
   banking: ['banking'],
   'petty-cash': ['banking'],
   'card-settlements': ['banking'],
@@ -256,7 +270,7 @@ export function buildTopNav(root, { onPassword, onSignOut } = {}) {
     return `
           <div class="tn-pop tn-group" data-pop="${group.key}" data-tn-group="${group.key}">
             <button type="button" class="tn-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="tn-panel-${group.key}">
-              ${icon(group.icon, 16)}<span>${esc(group.label)}</span><span class="tn-caret">${icon('chevron', 12)}</span>
+              ${icon(group.icon, 16)}${group.shortLabel ? `<span class="tn-long">${esc(group.label)}</span><span class="tn-short">${esc(group.shortLabel)}</span>` : `<span>${esc(group.label)}</span>`}<span class="tn-caret">${icon('chevron', 12)}</span>
             </button>
             <div class="tn-panel" id="tn-panel-${group.key}" hidden>
               <div class="tn-panel-main">

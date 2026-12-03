@@ -443,9 +443,9 @@ test('customer balances and settlement queue stay derived from live documents', 
 
   await openRoute('/settlement-queue');
   assert.equal(await page.locator('.kpi').count(), 4);
-  assert.match(await page.locator('#page-title').innerText(), /Settlements/i);
+  assert.match(await page.locator('#page-title').innerText(), /Refunds waiting/i);
   const tableCaption = await page.locator('table.data caption').first().innerText();
-  assert.match(tableCaption, /Settlements to make/i);
+  assert.match(tableCaption, /Refunds and credits to settle/i);
 
   await page.selectOption('#queue-type', 'customer_credit');
   await page.waitForTimeout(100);
@@ -1849,8 +1849,8 @@ test('a visa security deposit is taken with the application, shown apart from sa
 
 test('simplified navigation, Today box, summary strip, More menu and phone layout', async () => {
   await openRoute('/dashboard');
-  // Sidebar: everyday groups open, "Bank and books" starts closed and opens on click.
-  const more = page.locator('[data-nav-group="books"]');
+  // Sidebar: everyday groups open, "Accounting" starts closed and opens on click.
+  const more = page.locator('[data-nav-group="accounting"]');
   assert.match(await more.getAttribute('class'), /collapsed/);
   assert.equal(await page.locator('#main-nav a[href="#/journal"]').isVisible(), false);
   await more.locator('.nav-group-label').click();
@@ -2354,7 +2354,7 @@ test('sign-in: the admin adds a staff user in Settings, who signs in without adm
     await guestPage.locator('.company-meta', { hasText: 'Counter Staff' }).waitFor();
     assert.deepEqual(
       await guestPage.locator('#main-nav .nav-item span').allInnerTexts(),
-      ['Dashboard', 'Reminders', 'Bookings', 'Invoices', 'Customer balances', 'Settlements', 'Settings'],
+      ['Dashboard', 'Reminders', 'Bookings', 'Invoices', 'Customer balances', 'Refunds waiting', 'Settings'],
       'the menu shows only screens the user may open (Reminders is open to everyone)',
     );
     const visible = async (selector) => guestPage.locator(selector).evaluateAll((nodes) => nodes.filter((node) => node.offsetParent).length);
@@ -2398,7 +2398,7 @@ test('menu: Settings switches to the top menu, its panels and search work, and b
   assert.equal(await topNav.locator('#topbar-tools').count(), 1, 'the bell moves into the top menu');
 
   // A group opens on click with its screens, quick actions and recent records.
-  const money = topNav.locator('[data-pop="money-back"]');
+  const money = topNav.locator('[data-pop="sales"]');
   await money.locator('.tn-trigger').click();
   const panel = money.locator('.tn-panel');
   await panel.waitFor();

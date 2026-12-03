@@ -333,7 +333,7 @@ export const HELP_TOPICS = [
       'A payment on an invoice: the ↑ button on its payment line.',
       'A cancelled booking or visa: its cancellation page, **Pay refund**.',
       'Anything else: **Refunds** → **New refund**.',
-      '**Settlements** lists everything still waiting: refunds, credits and advances.',
+      '**Refunds waiting** (Cancellations & refunds) lists everything still waiting: refunds, credits and advances.',
     ],
     go: '[data-action="new-refund"]',
   },

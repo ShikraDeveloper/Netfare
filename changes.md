@@ -1331,6 +1331,22 @@ Verification:
 
 **Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail (new: Auto follows the system and a picked theme stays; the axe check passes in both themes). Settings looked at on the live-copy demo in dark (Auto) and light.
 
+### Menu regrouped with accounting names; DSR one click from Home
+
+**Why:** the owner asked to improve the side and top bars, then: "money back name sai hy ?", "sub group dekho konsi chez kaha jani chaiye", "grouping k name accounting standrd hy k nai ?", and after the mockups: "accounting ker k bana do". One month of the books (1 Nov to 3 Dec) showed daily work (110 invoices, 108 payments, 69 visas, 27 top-ups) below rarely used screens (1 refund, 2 cancellations, 2 credit notes).
+
+**What:** (`menu.js`; side and top menus share it)
+- Home: Dashboard, **Daily sales (DSR)** (new link to Reports → Daily sales), Reminders, **Compliance** (from Bank and books).
+- Sales: Invoices, Customers, **Customer balances** (from Money back: it is where payments are received).
+- **Purchases** (was Suppliers): Suppliers, Bills & expenses, Portals & wallets (moved up), Supplier credits.
+- **Banking** (from Bank and books): Banking, Card settlements, Petty cash, Cheques, Bank reconciliation. Closed at first so the side menu is shorter; opening it is remembered.
+- **Cancellations & refunds** (was Money back, closed at first): Cancellations, Refunds, Credit notes, **Refunds waiting** (was Settlements; the page title and its buttons too).
+- **Accounting** (closed at first): Journal, Opening balances, Chart of accounts, Audit log.
+- Reports and Settings as before. Search still finds the old names ("money back", "settlements").
+- Top menu: eight groups fit by steps: at 1440px and below the company name and the Search text hide; below 1360px "Cancellations & refunds" reads "Refunds" and the group icons hide; below 1020px the arrows hide.
+
+**Checked:** `npm run check` OK; `npm test` 421 pass, 0 fail; `npm run test:e2e` 65 pass, 0 fail (menu tests updated to the new groups). On the live-copy demo, the top menu was measured at 1600, 1440, 1360, 1359, 1280, 1024 and 920px: the groups never run under Search. The side menu still scrolls a little on a laptop with Banking open.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

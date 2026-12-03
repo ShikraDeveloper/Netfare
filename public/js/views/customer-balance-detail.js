@@ -148,7 +148,7 @@ export async function render(container, { params } = {}) {
     `<button class="btn btn-ghost" data-action="set-off">${icon('refresh', 15)}<span>Set off with supplier</span></button>`,
     `<button class="btn btn-ghost" data-action="add-reminder">${icon('clock', 15)}<span>Add reminder</span></button>`,
     `<a class="btn btn-ghost" href="#/customers/${customer.id}/statement">${icon('file', 15)}<span>Statement</span></a>`,
-    `<a class="btn btn-ghost" href="#/settlement-queue">${icon('clock', 15)}<span>Settlements</span></a>`,
+    `<a class="btn btn-ghost" href="#/settlement-queue">${icon('clock', 15)}<span>Refunds waiting</span></a>`,
     `<a class="btn btn-ghost" href="#/customer-balances"><span>All balances</span></a>`,
   ])}
     `,

@@ -811,13 +811,17 @@ html[data-theme="dark"] .source-opening { background: rgba(34, 211, 238, 0.14); 
 .tn-account-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
 .tn-account-item:hover, .tn-account-item:focus-visible { background: var(--surface-2); }
 .tn-account-item .icon { color: var(--muted); }
-@media (max-width: 1180px) {
+/* Eight groups: make room step by step as the screen narrows. */
+@media (max-width: 1440px) {
   html.menu-top .tn-org-text { display: none; }
   html.menu-top .tn-search { width: auto; }
   html.menu-top .tn-search span, html.menu-top .tn-search kbd { display: none; }
 }
-@media (max-width: 1020px) {
+@media (max-width: 1359px) {
   html.menu-top .tn-trigger .icon:first-child, html.menu-top .tn-link .icon { display: none; }
+}
+@media (max-width: 1020px) {
+  html.menu-top .tn-caret { display: none; }
 }
 
 /* Search box (press /) */
@@ -901,3 +905,10 @@ html[data-theme="dark"] .source-opening { background: rgba(34, 211, 238, 0.14); 
 .ledger-checks[open] > summary > .icon:last-child { transform: rotate(-90deg); }
 .fold-empty { margin: 4px 0; font-size: 13px; }
 .recon-warning { margin: 12px 0 0; font-size: 12.5px; color: var(--red); }
+
+/* Top menu: a long group name has a short one for narrower screens (menu.js shortLabel). */
+.tn-short { display: none; }
+@media (max-width: 1359px) {
+  .tn-long { display: none; }
+  .tn-short { display: inline; }
+}

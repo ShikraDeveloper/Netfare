@@ -71,7 +71,7 @@ export async function render(container) {
   const { items, totals } = data;
 
   setHeader({
-    title: 'Settlements',
+    title: 'Refunds waiting',
     actions: `<a class="btn btn-secondary" href="#/customer-balances">${icon('customers', 15)}<span>Customer balances</span></a>`,
   });
 
@@ -101,7 +101,7 @@ export async function render(container) {
 
     <div class="card">
       <div class="table-wrap">
-        <table class="data"><caption class="sr-only">Settlements to make</caption>
+        <table class="data"><caption class="sr-only">Refunds and credits to settle</caption>
           <thead>
             <tr>
               <th scope="col">Type</th>

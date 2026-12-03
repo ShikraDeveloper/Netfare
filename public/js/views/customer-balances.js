@@ -60,7 +60,7 @@ export async function render(container) {
 
   setHeader({
     title: 'Customer balances',
-    actions: `<a class="btn btn-secondary" href="#/settlement-queue">${icon('clock', 15)}<span>Settlements</span></a>`,
+    actions: `<a class="btn btn-secondary" href="#/settlement-queue">${icon('clock', 15)}<span>Refunds waiting</span></a>`,
   });
 
   if (!balances.length) {
