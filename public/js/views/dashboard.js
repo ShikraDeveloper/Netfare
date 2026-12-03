@@ -34,23 +34,12 @@ function cssVar(name, fallback) {
 
 function chartTheme() {
   return {
-    text: cssVar('--chart-text', '#64707d'),
-    grid: cssVar('--chart-grid', 'rgba(11, 27, 46, 0.08)'),
-    revenue: cssVar('--chart-revenue', '#2b8fcb'),
-    revenueFill: cssVar('--chart-revenue-fill', 'rgba(43, 143, 203, 0.12)'),
-    expense: cssVar('--chart-expense', '#4b6b8a'),
-    expenseFill: cssVar('--chart-expense-fill', 'rgba(75, 107, 138, 0.08)'),
-    tooltip: cssVar('--chart-tooltip', '#0b1b2e'),
+    text: cssVar('--chart-text', '#666666'),
+    grid: cssVar('--chart-grid', 'rgba(17, 17, 17, 0.07)'),
+    revenue: cssVar('--chart-revenue', '#111111'),
+    expense: cssVar('--chart-expense', '#bdbdbd'),
+    tooltip: cssVar('--chart-tooltip', '#111111'),
     tooltipText: cssVar('--chart-tooltip-text', '#ffffff'),
-    surface: cssVar('--surface', '#ffffff'),
-    palette: [
-      cssVar('--accent', '#4fb3e8'),
-      cssVar('--chart-blue', '#25638f'),
-      cssVar('--green', '#1c7a5a'),
-      cssVar('--chart-coral', '#d97757'),
-      cssVar('--chart-purple', '#7c3aed'),
-      cssVar('--chart-teal', '#0e7490'),
-    ],
   };
 }
 
@@ -122,6 +111,19 @@ function bindRecent(container) {
 }
 
 
+// This month's revenue, expenses and profit, under the bars.
+function monthSummaryHtml(chart) {
+  const month = chart.at(-1);
+  if (!month) return '';
+  const name = monthLabel(month.month);
+  const profit = month.revenue_cents - month.expense_cents;
+  return `<div class="chart-summary">
+    <div><span>${name} revenue</span><strong>${fmtMoney(month.revenue_cents)}</strong></div>
+    <div><span>${name} expenses</span><strong>${fmtMoney(month.expense_cents)}</strong></div>
+    <div><span>${name} profit</span><strong class="${profit < 0 ? 'neg' : 'pos'}">${fmtMoney(profit)}</strong></div>
+  </div>`;
+}
+
 // Axis labels in one short style: AED 0, AED 500, AED 2K, AED 12K.
 function axisMoney(value) {
   if (!value) return 'AED 0';
@@ -138,49 +140,24 @@ function renderCharts(data, container) {
   const trendCanvas = container.querySelector('#revenue-chart');
   if (trendCanvas) {
     const trend = new Chart(trendCanvas, {
-      type: 'line',
+      type: 'bar',
       data: {
         labels: data.chart.map((item) => monthLabel(item.month)),
         datasets: [
-          {
-            label: 'Revenue',
-            data: data.chart.map((item) => item.revenue_cents / 100),
-            borderColor: theme.revenue,
-            backgroundColor: theme.revenueFill,
-            fill: true,
-            cubicInterpolationMode: 'monotone',
-            borderWidth: 2.2,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            pointBackgroundColor: theme.revenue,
-            pointBorderColor: theme.surface,
-            pointBorderWidth: 2,
-          },
-          {
-            label: 'Expenses',
-            data: data.chart.map((item) => item.expense_cents / 100),
-            borderColor: theme.expense,
-            backgroundColor: theme.expenseFill,
-            fill: true,
-            cubicInterpolationMode: 'monotone',
-            borderWidth: 2,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            pointBackgroundColor: theme.expense,
-            pointBorderColor: theme.surface,
-            pointBorderWidth: 2,
-          },
+          { label: 'Revenue', data: data.chart.map((item) => item.revenue_cents / 100), backgroundColor: theme.revenue },
+          { label: 'Expenses', data: data.chart.map((item) => item.expense_cents / 100), backgroundColor: theme.expense },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
+        datasets: { bar: { borderRadius: 2, maxBarThickness: 22, categoryPercentage: 0.6, barPercentage: 0.9 } },
         plugins: {
           legend: {
             position: 'top',
             align: 'end',
-            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 16 },
+            labels: { boxWidth: 8, boxHeight: 8, padding: 16 },
           },
           tooltip: {
             backgroundColor: theme.tooltip,
@@ -433,6 +410,7 @@ export async function render(container, { query } = {}) {
           <a class="card-link" href="#/reports/income-statement">P&amp;L ${icon('chevron', 13)}</a>
         </div>
         <div class="chart-wrap"><canvas id="revenue-chart" role="img" aria-label="Monthly revenue and expenses for the last six months"></canvas></div>
+        ${monthSummaryHtml(data.chart)}
       </div>
       <div class="dash-side">
         ${remindersCardHtml(reminders)}

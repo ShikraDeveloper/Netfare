@@ -1423,6 +1423,18 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. The DSR and Reports highlights checked in the browser.
 
+### Dashboard: monthly bars and grey avatars
+
+**Why:** the owner saw the mockup ("ye do mock up dekho") and said "Haan, bana do". The smooth line made a pointed hill, because the books start in November and the months before are zero.
+
+**What:**
+- Revenue and expenses are bars per month (black and grey in light, white and dark grey in dark), not a filled line.
+- Under the bars, this month's revenue, expenses and profit (profit green, or red when below zero).
+- Customer avatars are grey with dark letters (they were eight colours picked from the name).
+- Removed: the unused chart palette, the fill and donut tokens, and the avatar colour list.
+
+**Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. Dashboard looked at in light and dark on a copy of the books (Dec: revenue 3,450.00, expenses 2,766.62, profit 683.38).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

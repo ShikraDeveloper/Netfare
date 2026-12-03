@@ -277,14 +277,8 @@ export function initials(name) {
     .join('') || '?';
 }
 
-const AVATAR_COLORS = ['#0b1b2e', '#25638f', '#1c7a5a', '#8d5a00', '#b85c3d', '#6d5bb5', '#0e7490', '#8a5a00'];
-
 export function avatar(name, size = 36) {
-  const text = initials(name);
-  let hash = 0;
-  for (let i = 0; i < String(name || '').length; i += 1) hash = (hash * 31 + String(name).charCodeAt(i)) % 9973;
-  const color = AVATAR_COLORS[hash % AVATAR_COLORS.length];
-  return `<span class="avatar" style="width:${size}px;height:${size}px;background:${color}">${esc(text)}</span>`;
+  return `<span class="avatar" style="width:${size}px;height:${size}px">${esc(initials(name))}</span>`;
 }
 
 // Less frequent page actions (print, share, audit chain, cancel…) live in a
