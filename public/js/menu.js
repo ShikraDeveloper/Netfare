@@ -259,7 +259,8 @@ export function buildTopNav(root, { onPassword, onSignOut } = {}) {
   const groups = visibleGroups({ menu: true });
   root.innerHTML = `
     <a class="tn-org" href="#/dashboard" title="Home">
-      <img class="tn-logo" src="/brand/netfare-icon.svg" alt="" width="30" height="30">
+      <img class="tn-logo brand-logo-light" src="/brand/netfare-icon.svg" alt="" width="30" height="30">
+      <img class="tn-logo brand-logo-dark" src="/brand/netfare-icon-dark.svg" alt="" width="30" height="30">
       <span class="tn-org-text"><strong>${esc(company)}</strong><small>Netfare</small></span>
     </a>
     <nav class="tn-groups" aria-label="Main navigation">

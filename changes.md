@@ -1400,6 +1400,14 @@ Verification:
 
 **Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. Side menu and top menu looked at in light and dark.
 
+### Top menu icon in dark mode
+
+**Why:** the owner sent a screenshot of the top menu in dark mode ("see in dark mode"): the icon was a bright white square.
+
+**What:** new `public/brand/netfare-icon-dark.svg` (grey tile #242424, near-white ticket). The top menu shows it in dark mode and the white one in light, with the same `brand-logo-light` / `brand-logo-dark` classes as the side menu logo.
+
+**Checked:** `npm run check` OK, `npm test` 422/422, `npm run test:e2e` 65/65. Top menu looked at in light and dark.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
