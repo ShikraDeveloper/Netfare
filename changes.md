@@ -1245,6 +1245,17 @@ Verification:
   - The closing balance is the same as before. If a credit is used on a bill on a later day, the running balance shows it on the credit's own date.
 - **Checked:** `npm run check`. `npm test` 418 of 418; the test checks the one line, its amount, no applied lines, and the closing balance. `npm run test:e2e` 63 of 63.
 
+### A receipt typed wrong and voided the same day is voided on its own date
+
+- **Why:** The DSR for 1–3 Dec showed "Voids (money given back) -800.00". That was RCP-2026-0031 (Mohammad Repon, 30 Nov). It was typed as Bank transfer by mistake on 3 Dec, voided that day, and entered again as Cash (RCP-2026-0032). Because the void was dated 3 Dec, 30 Nov showed 800 twice and 3 Dec showed 800 going out. The owner chose "Same-day void apni date par".
+- **What:**
+  - A customer receipt or advance that was entered today for an earlier date, and is voided today, is now voided on its own date. Every void it makes is moved back to its original's date: the receipt, its invoice payments, deposits received with it, and refunds. This is the same as the Correct button. The audit record notes it (`dated_on_own_day`).
+  - On the DSR, the receipt and its void then fall on the same day and leave no trace, and no money appears to go out today.
+  - A receipt entered on an earlier day is still voided today, because that is a real void (money given back).
+  - In a locked period, the void keeps today's date.
+  - RCP-2026-0031 in the real books was voided before this change, so its void stays on 3 Dec. Changing that would mean writing to the real books.
+- **Checked:** `npm run check`. `npm test` 419 of 419; a new test in `test/advance-fixes.test.js` covers a same-day mistake (void on its own date, not in the DSR, nothing voided today) and an older receipt (void dated today). `npm run test:e2e` 63 of 63.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

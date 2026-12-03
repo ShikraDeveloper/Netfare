@@ -184,3 +184,36 @@ test("a supplier credit's note shows on the supplier statement", () => {
   assert.ok(!ledger.rows.some((r) => r.kind === 'supplier_credit_applied'), 'no separate applied line');
   assert.equal(ledger.closing_cents, 3_000, 'bill 1,000 less the credit 970');
 });
+
+test('a receipt entered today for an earlier day and voided today is voided on its own day; an older one on today', () => {
+  const { dailySales } = require('../server/services/reports/daily-sales');
+  const { todayISO, addDays } = require('../server/util');
+  const today = todayISO();
+  const earlier = addDays(today, -3);
+  const payer = customer('Typo Payer');
+  const invoice = invoiceService.createInvoice(db, {
+    customer_id: payer, issue_date: earlier, status: 'sent',
+    items: [{ description: 'Visa', quantity: 1, unit_price_cents: 80_000, account_id: account('4300').id }],
+  });
+  const receive = (method, accountCode) => advanceService.receivePayment(db, {
+    customer_id: payer, receipt_date: earlier, amount_cents: 80_000, deposit_account_id: account(accountCode).id, method,
+    allocations: [{ invoice_id: invoice.id, amount_cents: 80_000 }],
+  });
+  const voidDate = (receipt) => db.prepare(`SELECT j.entry_date FROM customer_advances a JOIN journal_entries j ON j.id = a.void_entry_id WHERE a.id = ?`).get(receipt.id).entry_date;
+  const inBank = (from, to) => dailySales(db, from, to).sections.collections.filter((row) => row.number === wrong.number).length;
+
+  // Typed as bank by mistake, voided the same day: the void takes the receipt's own date.
+  const wrong = receive('Bank transfer', '1010');
+  advanceService.voidAdvance(db, wrong.id, { remarks: 'was cash' });
+  assert.equal(voidDate(wrong), earlier);
+  assert.equal(inBank(earlier, earlier), 0, 'not money in on its day');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM journal_entries WHERE reversal_of_id IS NOT NULL AND entry_date = ? AND memo LIKE ?').get(today, `%${wrong.number}%`).n, 0, 'nothing voided today');
+
+  // Entered on an earlier day: a real void, dated today.
+  const old = receive('Cash', '1000');
+  db.prepare("UPDATE customer_advances SET created_at = datetime('now', '-3 days') WHERE id = ?").run(old.id);
+  advanceService.voidAdvance(db, old.id, { remarks: 'given back' });
+  assert.equal(voidDate(old), today);
+  const checks = reconciliation.reconciliationSummary(db).checks;
+  for (const key of ['receivables', 'customer_advances', 'trial_balance']) assert.equal(checks.find((c) => c.key === key).matched, true, key);
+});

@@ -11,7 +11,7 @@ const {
   notFuture,
 } = require('../util');
 const {
-  systemAccount, isCashAccount, postEntry, reverseEntry, bankChargesCents, bankChargeLines, SYSTEM_CODES,
+  systemAccount, isCashAccount, postEntry, reverseEntry, bankChargesCents, bankChargeLines, SYSTEM_CODES, assertOpenDate,
 } = require('../accounting');
 const { markCreated } = require('../created-by');
 const { allocateNumber } = require('./numbering');
@@ -329,6 +329,21 @@ function refundAdvance(db, id, payload = {}) {
   })();
 }
 
+// Entered today for an earlier day and voided today: a typing mistake (bank
+// for cash, say), not money given back. Every void this made takes its
+// original's date, as Correct does, so neither day shows money that never moved.
+// A locked period keeps today's date.
+function mistakeFixedSameDay(db, advance, lastEntryBefore) {
+  const enteredOn = todayISO(new Date(`${String(advance.created_at).replace(' ', 'T')}Z`));
+  if (enteredOn !== todayISO() || advance.advance_date >= todayISO()) return false;
+  try { assertOpenDate(db, advance.advance_date); } catch { return false; }
+  db.prepare(`
+    UPDATE journal_entries SET entry_date = (SELECT o.entry_date FROM journal_entries o WHERE o.id = journal_entries.reversal_of_id)
+    WHERE id > ? AND reversal_of_id IS NOT NULL
+  `).run(lastEntryBefore);
+  return true;
+}
+
 function voidAdvance(db, id, payload = {}, { fromSetOff = false } = {}) {
   return db.transaction(() => {
     const advance = db.prepare('SELECT * FROM customer_advances WHERE id = ?').get(id);
@@ -345,6 +360,7 @@ function voidAdvance(db, id, payload = {}, { fromSetOff = false } = {}) {
     `).get(advance.id);
     if (keptFrom) throw bad(`This advance is the money paid on voided invoice ${keptFrom.number}. Refund it or use it for an invoice instead.`);
     const remarks = optionalStr(payload.remarks ?? payload.reason ?? '', 'Void remarks', 2000);
+    const lastEntryBefore = db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM journal_entries').get().id;
 
     // Visa deposits received with this receipt go back to due.
     if (advance.is_receipt) require('./visa-deposits').undoReceivedWith(db, advance.number, remarks);
@@ -398,6 +414,7 @@ function voidAdvance(db, id, payload = {}, { fromSetOff = false } = {}) {
       UPDATE customer_advances SET void_entry_id = ?, voided_at = datetime('now'),
         applied_cents = 0, refunded_cents = 0 WHERE id = ?
     `).run(voidEntryId, advance.id);
+    const mistake = mistakeFixedSameDay(db, advance, lastEntryBefore);
     audit.record(db, {
       entity_type: 'customer_advance',
       entity_id: advance.id,
@@ -408,6 +425,7 @@ function voidAdvance(db, id, payload = {}, { fromSetOff = false } = {}) {
       metadata: {
         refunds_voided: refunds.length,
         invoice_payments_voided: payments.length,
+        dated_on_own_day: mistake,
       },
     });
     return getAdvance(db, id);
