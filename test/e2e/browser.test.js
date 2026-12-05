@@ -307,6 +307,14 @@ test('app shell, skip link, keyboard row and console health', async () => {
   assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/brand/netfare-icon.svg');
   assert.equal(await page.locator('#skip-link').getAttribute('href'), '#view');
   assert.ok(await page.locator('#main-nav [href]').count() >= 10, 'Grouped navigation should be present');
+  // The open page stands out: its own tile on the menu, with the bar inside its left edge.
+  const open = await page.locator('.sidebar .nav-item.active').evaluate((item) => ({
+    tile: getComputedStyle(item).backgroundColor,
+    menu: getComputedStyle(item.closest('.sidebar')).backgroundColor,
+    shadow: getComputedStyle(item).boxShadow,
+  }));
+  assert.notEqual(open.tile, open.menu, 'Open page tile differs from the menu');
+  assert.match(open.shadow, /3px 0px 0px 0px inset/, 'Open page has its bar');
   assertNoConsoleErrors();
 
   await openRoute('/invoices');

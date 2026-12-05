@@ -1478,6 +1478,19 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65. Looked at Dashboard, Invoices and Bills in light and dark on the demo server.
 
+### Audit fixes: old colours left over, a test for the open page
+
+**Why:** The owner ran `/ponytail-audit` on the Ledger touches and said "Fix all".
+
+**What:**
+1. The browser test checks that the open page in the side menu has its own tile and the bar inside its left edge. On the 1.0.39 CSS it fails (the bar was cut off), on the new CSS it passes.
+2. Dropdown arrows are grey (#6b6b6b light, #a3a3a3 dark), not the old brown-grey and sky blue.
+3. The Light/Dark pictures in Settings use the new menu colours (#efefef, #171717).
+4. Dark-mode toast icons use the app's own green and red (`--green-solid`, `--red-solid`).
+5. A repeated `.source-cash_deposit` line and the unused `--sidebar-bg-2` are removed.
+
+**Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65 (64 of 65 with the old CSS, as it should).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
