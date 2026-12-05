@@ -327,8 +327,7 @@ test('app shell, skip link, keyboard row and console health', async () => {
   await openRoute('/invoices');
   const row = page.locator('#invoice-body tr[data-id][tabindex="0"]').first();
   await row.waitFor();
-  // The tile moved to Invoices (its move takes 420 ms).
-  await page.waitForTimeout(500);
+  // The tile moved to Invoices (at once: the tests run with reduce motion).
   open = await tileOnItem();
   assert.ok(open.on, 'The tile moved to the new page');
   const invoiceId = await row.getAttribute('data-id');

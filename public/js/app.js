@@ -391,9 +391,8 @@ function desktopNavCollapsed() {
 }
 
 function syncMenuState() {
-  const expanded = mobileNav.matches
-    ? sidebar.classList.contains('open')
-    : !desktopNavCollapsed();
+  // ☰ is for phones only (the drawer); desktop uses the menu's own button.
+  const expanded = sidebar.classList.contains('open');
   menuBtn.setAttribute('aria-expanded', String(expanded));
   const tabMore = document.querySelector('[data-tab-more]');
   if (tabMore) {
@@ -418,12 +417,8 @@ function toggleDesktopNav() {
 }
 
 menuBtn.addEventListener('click', () => {
-  if (mobileNav.matches) {
-    if (sidebar.classList.contains('open')) closeSidebar();
-    else openSidebar();
-  } else {
-    toggleDesktopNav();
-  }
+  if (sidebar.classList.contains('open')) closeSidebar();
+  else openSidebar();
 });
 scrim.addEventListener('click', closeSidebar);
 navToggle.innerHTML = icon('sidebar', 18);
@@ -431,7 +426,7 @@ navToggle.addEventListener('click', toggleDesktopNav);
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && sidebar.classList.contains('open')) closeSidebar();
-  if (event.key === '\\' && (event.ctrlKey || event.metaKey) && !mobileNav.matches) {
+  if (event.key === '\\' && (event.ctrlKey || event.metaKey) && !mobileNav.matches && getMenuMode() !== 'top') {
     event.preventDefault();
     toggleDesktopNav();
   }

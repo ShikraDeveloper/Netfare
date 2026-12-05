@@ -1527,6 +1527,17 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65. On the demo server the menu's computed scroll colours are clear.
 
+### Audit fixes: menu shortcut, old ☰ code, a needless test wait
+
+**Why:** The owner ran `/ponytail-audit` on the rail, Back and scroll-line work and said "Fix all".
+
+**What:**
+1. Ctrl/⌘ + \ does nothing while the menu is set to Top, so it can no longer fold the hidden side menu in secret.
+2. The topbar ☰ is for phones only: its click opens or closes the drawer, and its label follows the drawer. The desktop branch that could no longer run is removed.
+3. The browser test no longer waits 500 ms for the tile: the tests run with reduce motion, so it moves at once.
+
+**Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
