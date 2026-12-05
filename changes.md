@@ -1554,6 +1554,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check` OK; 423 unit and 65 browser tests pass.
 
+### Folded side menu: Search and New look like the menu icons
+
+**Why:** the owner said "need to improve search button and + button while side menu collapse", then picked mockup A ("A bana do").
+
+**What:** in the folded menu (`html.nav-collapsed` in `public/css/styles.css`) Search is a plain 40×40 icon with the same hover as the menu items (no white box), and New is a small 32px black circle. A thin line sits under the two. The open menu is unchanged.
+
+**Checked:** seen on the demo at 1280px (rail, and the New panel opens); `npm run check` OK; 423 unit and 65 browser tests pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

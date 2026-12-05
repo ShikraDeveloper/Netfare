@@ -160,8 +160,12 @@ html:not(.nav-ready) .main { transition: none !important; }
   html.nav-collapsed .nav-group.collapsed .nav-group-items { display: flex; }
   html.nav-collapsed .nav-group + .nav-group { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
   html.nav-collapsed .nav-item { justify-content: center; padding-inline: 0; }
-  html.nav-collapsed .side-tools { grid-template-columns: 1fr; padding-inline: 0; }
-  html.nav-collapsed .side-search { justify-content: center; padding: 0; }
+  html.nav-collapsed .side-tools { grid-template-columns: 1fr; justify-items: center; gap: 4px; padding: 0 0 8px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+  /* Search looks like a menu icon; New is a small round button. */
+  html.nav-collapsed .side-search { justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 9px; background: transparent; }
+  html.nav-collapsed .side-search:hover, html.nav-collapsed .side-search:focus-visible { background: var(--surface); }
+  html.nav-collapsed .side-search .icon { width: 18px; height: 18px; }
+  html.nav-collapsed .side-tools .tn-new { width: 32px; height: 32px; padding: 0; margin: 4px 0; border-radius: 50%; }
   html.nav-collapsed .side-tools .tn-panel-new { left: 0; right: auto; }
   html.nav-collapsed :is(.company-card, .company-actions) { flex-direction: column; margin: 0; }
   html.nav-collapsed .sidebar-foot { padding-inline: 0; }
