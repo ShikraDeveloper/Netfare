@@ -12,7 +12,7 @@ import {
   MENU_GROUPS, SECTION_AREAS, bindPops, buildTopNav, canOpen, getMenuMode, markTopNav, newMenuHtml,
   rememberRecent, searchButtonHtml, visibleGroups,
 } from './menu.js';
-import { icon, esc, avatar, setHeader, toast } from './ui.js';
+import { icon, esc, avatar, setHeader, slideTile, toast } from './ui.js';
 import * as dashboardView from './views/dashboard.js';
 import * as invoicesView from './views/invoices.js';
 import * as invoiceDetailView from './views/invoice-detail.js';
@@ -330,6 +330,8 @@ function updateNav(section) {
       }
     } else item.removeAttribute('aria-current');
   });
+  const nav = document.getElementById('main-nav');
+  slideTile(nav, nav.querySelector('.nav-item.active'));
 }
 
 // The brand line on documents uses the company's own colours when set.

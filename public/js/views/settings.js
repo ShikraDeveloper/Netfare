@@ -8,6 +8,7 @@ import {
   icon,
   openModal,
   setHeader,
+  slideTile,
   toast,
   todayISO,
 } from '../ui.js';
@@ -361,10 +362,13 @@ export async function render(container, { query = new URLSearchParams() } = {}) 
   `;
 
   // The menu shows one group; the choice is remembered on this computer.
+  const settingsNav = container.querySelector('.settings-nav');
+  slideTile(settingsNav, settingsNav.querySelector('[aria-current="true"]'), { animate: false });
   container.querySelectorAll('[data-settings-tab]').forEach((button) => {
     button.addEventListener('click', () => {
       const key = button.dataset.settingsTab;
       container.querySelectorAll('[data-settings-tab]').forEach((b) => b.setAttribute('aria-current', String(b === button)));
+      slideTile(settingsNav, button);
       container.querySelectorAll('[data-settings-group]').forEach((el) => { el.hidden = el.dataset.settingsGroup !== key; });
       try { localStorage.setItem(TAB_KEY, key); } catch { /* private window */ }
     });

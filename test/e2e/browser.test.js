@@ -307,19 +307,30 @@ test('app shell, skip link, keyboard row and console health', async () => {
   assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'), '/brand/netfare-icon.svg');
   assert.equal(await page.locator('#skip-link').getAttribute('href'), '#view');
   assert.ok(await page.locator('#main-nav [href]').count() >= 10, 'Grouped navigation should be present');
-  // The open page stands out: its own tile on the menu, with the bar inside its left edge.
-  const open = await page.locator('.sidebar .nav-item.active').evaluate((item) => ({
-    tile: getComputedStyle(item).backgroundColor,
-    menu: getComputedStyle(item.closest('.sidebar')).backgroundColor,
-    shadow: getComputedStyle(item).boxShadow,
-  }));
-  assert.notEqual(open.tile, open.menu, 'Open page tile differs from the menu');
-  assert.match(open.shadow, /3px 0px 0px 0px inset/, 'Open page has its bar');
+  // The open page stands out: a tile on its menu item, with the bar inside its left edge.
+  const tileOnItem = () => page.evaluate(() => {
+    const tile = document.querySelector('#main-nav > .slide-tile');
+    const item = document.querySelector('#main-nav .nav-item.active').getBoundingClientRect();
+    const box = tile.getBoundingClientRect();
+    return {
+      on: !tile.hidden && Math.abs(box.top - item.top) < 1 && Math.abs(box.height - item.height) < 1,
+      differs: getComputedStyle(tile).backgroundColor !== getComputedStyle(tile.closest('.sidebar')).backgroundColor,
+      shadow: getComputedStyle(tile).boxShadow,
+    };
+  });
+  let open = await tileOnItem();
+  assert.ok(open.on, 'The tile sits on the open page');
+  assert.ok(open.differs, 'The tile differs from the menu');
+  assert.match(open.shadow, /3px 0px 0px 0px inset/, 'The tile has its bar');
   assertNoConsoleErrors();
 
   await openRoute('/invoices');
   const row = page.locator('#invoice-body tr[data-id][tabindex="0"]').first();
   await row.waitFor();
+  // The tile moved to Invoices (its move takes 420 ms).
+  await page.waitForTimeout(500);
+  open = await tileOnItem();
+  assert.ok(open.on, 'The tile moved to the new page');
   const invoiceId = await row.getAttribute('data-id');
   await row.focus();
   await page.keyboard.press('Enter');

@@ -277,6 +277,52 @@ export function initials(name) {
     .join('') || '?';
 }
 
+// The open item's tile in a menu list (side menu, Settings). It moves to a
+// new item leading edge first, then the trailing edge catches up, as in the
+// reel the owner showed (10 Nov). The list must be positioned (CSS).
+const slideItems = new WeakMap();
+export function slideTile(list, item, { animate = true } = {}) {
+  let tile = list.querySelector(':scope > .slide-tile');
+  if (!tile) {
+    // Anything that moves the items (a group folding, the menu being shown,
+    // a wider screen) puts the tile back on its item.
+    const observer = new ResizeObserver(() => slideTile(list, slideItems.get(list), { animate: false }));
+    [list, ...list.children].forEach((element) => observer.observe(element));
+    tile = document.createElement('span');
+    tile.className = 'slide-tile';
+    tile.setAttribute('aria-hidden', 'true');
+    list.prepend(tile);
+  }
+  slideItems.set(list, item);
+  // Offsets added up to the list: a group in between can be the offset parent.
+  const box = (el) => {
+    let top = 0;
+    let left = 0;
+    for (let node = el; node && node !== list; node = node.offsetParent) {
+      top += node.offsetTop;
+      left += node.offsetLeft;
+    }
+    return { top, left, width: el.offsetWidth, height: el.offsetHeight };
+  };
+  const px = (b) => Object.fromEntries(Object.entries(b).map(([key, value]) => [key, `${value}px`]));
+  const from = tile.hidden || !tile.style.width ? null : box(tile);
+  // Hidden while its item is: a folded group, or no item open here.
+  tile.hidden = !item?.offsetParent;
+  if (tile.hidden) return;
+  const to = box(item);
+  Object.assign(tile.style, px(to));
+  if (!animate || !from || (from.top === to.top && from.left === to.left)
+    || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const top = Math.min(from.top, to.top);
+  const left = Math.min(from.left, to.left);
+  const span = {
+    top, left,
+    width: Math.max(from.left + from.width, to.left + to.width) - left,
+    height: Math.max(from.top + from.height, to.top + to.height) - top,
+  };
+  tile.animate([px(from), { ...px(span), offset: 0.45 }, px(to)], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+}
+
 export function avatar(name, size = 36) {
   return `<span class="avatar" style="width:${size}px;height:${size}px">${esc(initials(name))}</span>`;
 }

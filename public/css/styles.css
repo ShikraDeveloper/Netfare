@@ -60,7 +60,7 @@ svg { display: block; }
 /* Sits under the logo lockup: starts at the ticket's left edge and ends with the wordmark. */
 .brand-tagline { font-family: var(--font-mono, ui-monospace, monospace); font-size: 8.5px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; margin: -9px 0 0 6px; white-space: nowrap; }
 
-.nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; padding-bottom: 12px; }
+.nav { position: relative; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; padding-bottom: 12px; }
 
 .nav-group-label {
   font-size: 10px;
@@ -1313,9 +1313,9 @@ html:not(.show-accounting) .acct-col { display: none; }
 /* Settings: a menu of five groups on the left, one group's cards on the right. */
 .settings-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
 .settings-nav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; }
-.settings-nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13.5px; color: var(--text-soft); text-align: left; cursor: pointer; white-space: nowrap; }
-.settings-nav-item:hover { background: var(--surface-2); }
-.settings-nav-item[aria-current="true"] { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.settings-nav-item { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13.5px; color: var(--text-soft); text-align: left; cursor: pointer; white-space: nowrap; }
+.settings-nav-item:not([aria-current="true"]):hover { background: var(--surface-2); }
+.settings-nav-item[aria-current="true"] { color: var(--primary); font-weight: 600; }
 .settings-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 [data-settings-group] { display: contents; }
 [data-settings-group][hidden] { display: none; }
@@ -1350,7 +1350,7 @@ html:not(.show-accounting) .acct-col { display: none; }
 
 @media (max-width: 1080px) {
   .settings-layout, .settings-groups { grid-template-columns: 1fr; }
-  .settings-nav { position: static; flex-direction: row; overflow-x: auto; }
+  .settings-nav { position: relative; flex-direction: row; overflow-x: auto; }
   .form-grid.cols-3 { grid-template-columns: 1fr 1fr; }
   .detail-grid { grid-template-columns: 1fr; }
 }

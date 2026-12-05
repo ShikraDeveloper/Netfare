@@ -1499,6 +1499,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** Text only. Not checked against the books.
 
+### Side menu and Settings: the open-page tile slides
+
+**Why:** The owner's reel (10 Nov) had a menu highlight that stretches to the next item. They saw it again in the Ledger look ("Haan, mockup dekhao") and chose where: "Side menu + Settings".
+
+**What:** `slideTile(list, item)` in `public/js/ui.js` puts one tile on the open item of a menu list. On a move, the leading edge goes first and the trailing edge catches up (one Web Animation, 420 ms); with "reduce motion" on it just moves. A ResizeObserver on the list and its groups puts the tile back when a group folds or the screen width changes. It hides when its item is hidden (a folded group, Settings has no side menu item). Used by `updateNav` (side menu) and the Settings sections. The tile's look (white, black bar inside the left edge, thin border; `--surface-3` in dark) moved from `.nav-item.active` and `.settings-nav-item[aria-current]` to `.slide-tile`; hover no longer paints over the open item. Offsets are added up to the list, because a group being revealed (its `t-reveal` animation) becomes the items' offset parent for a moment.
+
+**Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65 (the shell test now checks the tile sits on the open page and moves to Invoices). On the demo server: Dashboard → Invoices stretches (129 px mid-move) and lands; folding Home moves it up with Invoices; folding Invoices' own group hides it; Settings sections slide; light and dark.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
