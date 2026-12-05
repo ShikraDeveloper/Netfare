@@ -33,13 +33,14 @@
   --red-soft: #fdecea;
   --red-solid: #b42318;
   --red-solid-hover: #912018;
-  --amber: #8a5a00;
-  --amber-soft: #fff4dc;
+  --amber: #b54708;
+  --amber-soft: #fff1e0;
   --blue: #1f5fa8;
   --blue-soft: #eef3fa;
   --slate: #4a4a4a;
-  --sidebar-bg: #fafafa;
-  --sidebar-bg-2: #fafafa;
+  /* One shade off the page, so the menu stands apart. */
+  --sidebar-bg: #efefef;
+  --sidebar-bg-2: #efefef;
   --sidebar-text: #4a4a4a;
   --sidebar-text-strong: #111111;
   --sidebar-muted: #666666;
@@ -97,8 +98,8 @@ html[data-theme="dark"] :is(.doc, .statement-card) {
   --green-soft: #e7f4ec;
   --red: #b42318;
   --red-soft: #fdecea;
-  --amber: #8a5a00;
-  --amber-soft: #fff4dc;
+  --amber: #b54708;
+  --amber-soft: #fff1e0;
   --blue: #1f5fa8;
   --blue-soft: #eef3fa;
   --slate: #4a4a4a;
@@ -137,13 +138,13 @@ html[data-theme="dark"] {
   --red-soft: rgba(248, 113, 113, 0.12);
   --red-solid: #b91c1c;
   --red-solid-hover: #dc2626;
-  --amber: #f7c35f;
-  --amber-soft: rgba(247, 181, 32, 0.12);
+  --amber: #fdb022;
+  --amber-soft: rgba(253, 176, 34, 0.13);
   --blue: #93c5fd;
   --blue-soft: rgba(147, 197, 253, 0.12);
   --slate: #a3a3a3;
-  --sidebar-bg: #131313;
-  --sidebar-bg-2: #131313;
+  --sidebar-bg: #171717;
+  --sidebar-bg-2: #171717;
   --sidebar-text: #a3a3a3;
   --sidebar-text-strong: #ffffff;
   --sidebar-muted: #8f8f8f;
@@ -215,15 +216,17 @@ html[data-theme="dark"] .auth-logo-dark { display: block; }
   border-radius: 9px;
 }
 .nav-item:hover {
-  background: var(--surface-3);
+  background: var(--surface);
   color: var(--sidebar-text-strong);
 }
+/* The open page: a white tile with the bar inside its left edge (the menu clips anything outside). */
 .nav-item.active {
-  background: var(--surface-3);
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--border);
   color: var(--accent);
   font-weight: 650;
 }
-.nav-item.active::before { background: var(--accent); }
+html[data-theme="dark"] :is(.nav-item:hover, .nav-item.active) { background: var(--surface-3); }
 .nav-item .icon { color: var(--sidebar-muted); }
 .nav-item.active .icon { color: var(--accent); }
 .sidebar-foot { border-top-color: var(--border); }
@@ -314,13 +317,14 @@ html[data-theme="dark"] .auth-logo-dark { display: block; }
 
 .mini-row { border-bottom-color: var(--border); }
 .mini-row:hover { background: var(--surface-2); }
-.mini-sub { color: var(--muted); }
 
 /* ---------- Tables ---------- */
 .data th { background: var(--surface-2); border-bottom-color: var(--border); color: var(--muted-2); }
 .data td { border-bottom-color: var(--border); }
 .data tbody tr.clickable:hover { background: var(--surface-2); }
 .cell-sub { color: var(--muted); }
+/* A list's document number opens it: blue, like a link. */
+.data tr.clickable > td:first-child > .cell-main, .mini-sub { color: var(--blue); }
 
 .visa-step-dot { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
 .visa-step.current .visa-step-dot {

@@ -1465,6 +1465,19 @@ Verification:
 
 **Checked:** clean copy: `npm run check` OK, `npm test` 423/423, `npm run test:e2e` 65/65. Release run 47142832881 passed: Mac arm64 and x64 .dmg, Windows .exe and latest.json (version 1.0.39) published, "Smoke test passed" for both builds, `releases/latest` is v1.0.39.
 
+### Ledger look: small touches (menu, open page, numbers, late)
+
+**Why:** The owner asked to improve only the colours just added, not a new design: "i just said improvments only jo humne abi lagay colors or logo", then "logo pahlay jesa hi rehnay do or bana do".
+
+**What:** In `public/css/theme.css`:
+- the side menu is one shade off the page: #efefef in light, #171717 in dark;
+- the open page is a white tile (dark: #242424) with a thin border and a black bar inside its left edge; hover is the same tile. The old bar (`.nav-item.active::before`, at left -14px) was cut off by the menu's scroll box and never showed, so it is removed. The owner saw that the first try did not show (“ye do hoy hi nai check kero”);
+- a list's document number (first column of a clickable list) and the numbers in the dashboard's Recent lists are blue (`--blue`), so they read as links;
+- the late/partial colour (`--amber`) is a clear orange: #b54708 in light, #fdb022 in dark.
+Badges were already pills. The logo is unchanged.
+
+**Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65. Looked at Dashboard, Invoices and Bills in light and dark on the demo server.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
