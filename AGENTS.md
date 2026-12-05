@@ -123,7 +123,7 @@ Demo server for looking at screens (scratch data only):
 
 ## Where things stand (update this)
 
-- Latest release: **1.0.39** (3 Dec 2026).
+- Latest release: **1.0.40** (5 Dec 2026).
 - In 1.0.37: a visa deposit the customer still has to pay counts on the customer: "Deposit due" and "Total to collect" cards, a row with the open invoices, a "Deposit due" column in Customer balances, and "Security deposits due from you" on the statement (apart from A/R and ageing). On the supplier statement and the credit portal's ledger, a deposit's own bill is folded into its visa's line (credit = visa + deposit, detail "Visa …, + Security deposit SD-… · date"); the closing balance is the same, only the running balance shows the deposit on the visa's date (`foldDeposits` in statements.js, the same fold in portals/ledger.js).
 - In 1.0.38: an advance received into 1200 (old deposit with a supplier) is named "Security deposit (old)" / "returned by supplier" / "refunded" on the statement, Refunds, the refund page, the DSR and the customer page, followed by its Reference. Reference is required for it, and a pencil on the customer page edits an advance's Reference (text only, audited).
 - In 1.0.38: a customer receipt or advance entered today for an earlier date and voided today is voided on its own date (all its reversals, as Correct does), so the DSR shows no money given back. One entered on an earlier day is still voided today. RCP-2026-0031 (voided 3 Dec, before this) still shows -800 "Voids of earlier days" in the 1–3 Dec DSR.
@@ -139,11 +139,11 @@ Demo server for looking at screens (scratch data only):
 - In 1.0.39: a visa invoice's Record payment takes the visa's due deposit too (as a Receive payment); a supplier payment by Credit card needs the order number or website as Reference.
 - In 1.0.39: audit fixes. A set off voided the same day it was typed voids both sides today; a deposit part paid by a receipt is undone only by voiding that receipt; 1200 is `SYSTEM_CODES.PREPAYMENTS`.
 - In 1.0.39: "Ledger" look: black and white app, green money in, red money due, light grey side menu, system font, 8px corners, no shadows. Document colours (Settings → Documents) unchanged. The Netfare logo and icons are black and grey too (the landing page in `website/` and the og image still have the old colours). The desktop window and setup screen use the Ledger colours; the DSR lights up its own Home menu item. Dashboard: monthly bars with this month's revenue, expenses and profit under them; grey customer avatars. The chart and profit are sent only to users with Reports rights (and the admin); the dashboard data has no margins or job costs, and each Recent list only goes to users who may open that area.
-- Not released yet (after 1.0.39): the side menu folds into an icon rail with its own button (Ctrl/⌘ + \); inner pages have "‹ Back" and the path ("Sales / Invoices") above the title (`updatePath` in app.js).
-- Not released yet (after 1.0.39): the open page's tile in the side menu and in Settings slides to the new item, leading edge first (`slideTile` in ui.js, the owner's reel of 10 Nov).
-- Not released yet (after 1.0.39): in the folded menu, Search is a plain icon and New a small black circle, with a line under them.
-- Not released yet (after 1.0.39): the side menu foot is one avatar button that opens the account menu (Settings, password, sign out), shared with the top menu (`accountMenuHtml` in menu.js).
-- Not released yet (after 1.0.39): small Ledger touches. The side menu is one shade off the page, the open page is a white tile, list document numbers are blue, and late is a clear orange. The logo is unchanged.
+- In 1.0.40: the side menu folds into an icon rail with its own button (Ctrl/⌘ + \); inner pages have "‹ Back" and the path ("Sales / Invoices") above the title (`updatePath` in app.js).
+- In 1.0.40: the open page's tile in the side menu and in Settings slides to the new item, leading edge first (`slideTile` in ui.js, the owner's reel of 10 Nov).
+- In 1.0.40: in the folded menu, Search is a plain icon and New a small black circle, with a line under them.
+- In 1.0.40: the side menu foot is one avatar button that opens the account menu (Settings, password, sign out), shared with the top menu (`accountMenuHtml` in menu.js).
+- In 1.0.40: small Ledger touches. The side menu is one shade off the page, the open page is a white tile, list document numbers are blue, and late is a clear orange. The logo is unchanged.
 - In 1.0.39: Quick expense by Credit card asks for the order number on the form; 112 dead colour lines removed from styles.css (theme.css sets them).
 - In 1.0.37: Record advance can take a customer's old deposit given back by a supplier ("Received into: 1200 Prepayments"); it moves no money and the DSR does not count it as received. Supplier statements show a supplier credit's note (its first line) on the line.
 - In 1.0.37: the dashboard's "Portal wallets" card shows prepaid wallets only (it also added money paid ahead to credit suppliers such as HolidaySpace).
@@ -160,7 +160,6 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
-- Release 1.0.40: the Ledger touches, their audit fixes, the sliding menu tile, the icon rail and Back are on `main`, not released yet.
 - Decide whether the card fee of 307.26 in account 6700 is right.
 - The bank account showed a closing of −228.44 on 25 Nov: a bank receipt may be missing from earlier days.
 - `data/` in this folder can go to the Trash if the owner no longer needs it. Only the owner may move it.

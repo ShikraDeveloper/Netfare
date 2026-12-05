@@ -1578,6 +1578,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** on the demo the header is hidden in the big menu and shown in the folded and top menus; `npm run check` OK; 423 unit and 65 browser tests pass.
 
+### Release 1.0.40 — ba95ec2, tag v1.0.40
+
+**Why:** the owner said "Push aur release".
+
+**What:** the small Ledger touches (menu shade, open page tile, blue document numbers, clearer late colour), the open page's tile sliding in the side menu and Settings, the side menu folding into an icon rail with Back and the path on inner pages, no scroll line in the side menu, Search and New as icons in the folded menu, Settings, password and sign out in the avatar menu, and their audit fixes. Release 1.0.35 deleted so 5 remain; all tags kept.
+
+**Checked:** clean copy: `npm run check` OK, `npm test` 423/423, `npm run test:e2e` 65/65. Release run 47525237115 passed: Mac arm64 and x64 .dmg, Windows .exe and latest.json (version 1.0.40) published, "Smoke test passed" for both builds, `releases/latest` is v1.0.40.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
