@@ -1538,6 +1538,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65.
 
+### Side menu: scroll line removed fully
+
+**Why:** The owner: "scroll wali line abi b hy check kero or proper remove kero". The clear line still kept its 11 px and showed whenever the mouse was on the menu.
+
+**What:** `.nav { scrollbar-width: none; }` always (one rule instead of three). The menu still scrolls with the wheel, trackpad and keys, and the items use the full width.
+
+**Checked:** On the demo server the menu is 219 px wide with 219 px for items (it was 208) and scrolls. `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
