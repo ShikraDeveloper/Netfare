@@ -1491,6 +1491,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65 (64 of 65 with the old CSS, as it should).
 
+### Owner's in-app tasks done
+
+**Why:** The owner said the in-app tasks are done: "these mark done" (5 Dec).
+
+**What:** Removed from Open items in AGENTS.md: the ADV-2026-0004 reference, the Mohsan Ashraf / Al Toyor set off and receipt, sumaia salem's 970 advance and journal, VIS-2026-0055 "Pay to supplier", and the logo, company customers and HolidaySpace limit in Settings. Added the 1.0.40 release as waiting. Then Sadia Sohail's duplicate invoices too ("Sadia Sohail ke duplicate invoices ka faisla. mark done").
+
+**Checked:** Text only. Not checked against the books.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

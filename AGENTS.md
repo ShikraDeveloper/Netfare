@@ -156,16 +156,7 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
-- After updating: on Amjad Baig's page, press the pencil on ADV-2026-0004 (Security deposit (old)) and enter "mateen begum · SCN-2026-0003". The live books show it is hers: SCN-2026-0003 took 970 out of 1200, and ADV-2026-0004 put it back, so 1200 is 0. Then confirm with the owner.
-- Mohsan Ashraf / Al Toyor Travel: he sent 1,890 by bank. After updating, enter Al Toyor's bill (1,200 as tried on the demo copy; the owner is to confirm the figure). Then use Set off with supplier: INV-2026-0099 1,030 + deposit SD-2026-0004 170. Then Receive payment 1,890 by bank: the deposit's other 1,870, and 20 stays as his advance.
-- sumaia salem's old 970 deposit (opened in entry 266: Dr 1200 / Cr 3900, used by SCN-2026-0002) was **Mohsan Ashraf's money** (the owner, 3 Dec). To do in 1.0.38:
-  1. On Mohsan, Record advance 970 "Received into: 1200 · Prepayments (old deposit with a supplier)", Reference "sumaia salem · SCN-2026-0002", dated before any refund (e.g. 17 Nov).
-  2. Journal on the same date: Dr 3900 970 / Cr 1200 970.
-  3. If Mohsan was paid back, Refund that advance with the real date and cash or bank; otherwise it stays as his advance.
-  4. Then 1200 and 3900 are 0. mateen begum is done (ADV-2026-0004 on Amjad Baig, REF-2026-0001).
-- After updating to 1.0.36: on VIS-2026-0055, press "Pay to supplier" on SD-2026-0002 and choose "HolidaySpace · add to what we owe" (it was submitted before deposits could go ahead).
-- After updating, in the app: upload the logo again (Settings → Company), set company customers to "Company" with their payment days, and set the HolidaySpace credit limit if there is one.
-- Decide what to do about Sadia Sohail's duplicate invoices.
+- Release 1.0.40: the Ledger touches and their audit fixes are on `main`, not released yet.
 - Decide whether the card fee of 307.26 in account 6700 is right.
 - The bank account showed a closing of −228.44 on 25 Nov: a bank receipt may be missing from earlier days.
 - `data/` in this folder can go to the Trash if the owner no longer needs it. Only the owner may move it.
