@@ -295,6 +295,8 @@ export function buildTopNav(root, { onPassword, onSignOut } = {}) {
   bindAccountMenu(root, { onPassword, onSignOut });
 }
 
+export const roleLine = (user, company) => `${user.is_admin ? 'Admin' : 'Staff'} · ${company}`;
+
 // Settings, password and sign out under the user's picture (top menu and side menu).
 export function accountMenuHtml(trigger) {
   const company = store.settings?.company_name || 'My Company';
@@ -305,7 +307,7 @@ export function accountMenuHtml(trigger) {
         <div class="tn-panel tn-panel-account" hidden>
           <div class="tn-account-head">
             <strong>${esc(user?.full_name || company)}</strong>
-            <small>${esc(user ? `${user.is_admin ? 'Admin' : 'Staff'} · ${company}` : company)}</small>
+            <small>${esc(user ? roleLine(user, company) : company)}</small>
           </div>
           <a class="tn-account-item" href="#/settings" data-section="settings">${icon('settings', 15)}<span>Settings</span></a>
           <button type="button" class="tn-account-item" data-account-action="password">${icon('lock', 15)}<span>Change your password</span></button>

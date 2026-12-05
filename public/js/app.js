@@ -10,7 +10,7 @@ import { keepCheckingForUpdates } from './updates.js';
 import { startReminderAlerts } from './reminders.js';
 import {
   MENU_GROUPS, SECTION_AREAS, accountMenuHtml, bindAccountMenu, bindPops, buildTopNav, canOpen, getMenuMode, markTopNav, newMenuHtml,
-  rememberRecent, searchButtonHtml, visibleGroups,
+  rememberRecent, roleLine, searchButtonHtml, visibleGroups,
 } from './menu.js';
 import { icon, esc, avatar, setHeader, slideTile, toast } from './ui.js';
 import * as dashboardView from './views/dashboard.js';
@@ -351,7 +351,7 @@ function updateSidebarFooter() {
       ${avatar(user?.full_name || name, 34)}
       <span class="company-meta">
         <strong>${esc(user?.full_name || name)}</strong>
-        <span>${esc(user ? `${user.is_admin ? 'Admin' : 'Staff'} · ${name}` : 'Local ledger · v1.0')}</span>
+        <span>${esc(user ? roleLine(user, name) : 'Local ledger · v1.0')}</span>
       </span>
       ${icon('selector', 15)}
     </button>`);

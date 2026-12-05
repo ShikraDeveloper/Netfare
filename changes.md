@@ -1570,6 +1570,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** seen on the demo at 1280px, big and folded; `npm run check` OK; 423 unit and 65 browser tests pass.
 
+### Audit fixes: avatar menu
+
+**Why:** the owner said "Fix all" after /ponytail-audit (1: the big side menu showed the name twice; 2: the "Admin · company" line was built in two files).
+
+**What:** in the big side menu the account menu has no name header (the button already shows it); the folded and top menus keep it (`styles.css`). `roleLine(user, company)` in `menu.js` builds the role line for both the side button and the account menu.
+
+**Checked:** on the demo the header is hidden in the big menu and shown in the folded and top menus; `npm run check` OK; 423 unit and 65 browser tests pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
