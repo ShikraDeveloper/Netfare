@@ -396,9 +396,8 @@ function syncMenuState() {
   menuBtn.setAttribute('aria-expanded', String(expanded));
   const tabMore = document.querySelector('[data-tab-more]');
   if (tabMore) {
-    const open = sidebar.classList.contains('open');
-    tabMore.setAttribute('aria-expanded', String(open));
-    tabMore.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    tabMore.setAttribute('aria-expanded', String(expanded));
+    tabMore.setAttribute('aria-label', expanded ? 'Close menu' : 'Open menu');
   }
   menuBtn.setAttribute('aria-label', expanded ? 'Hide navigation' : 'Show navigation');
   menuBtn.title = expanded ? 'Hide navigation' : 'Show navigation';

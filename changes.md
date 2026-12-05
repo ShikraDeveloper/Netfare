@@ -1546,6 +1546,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** On the demo server the menu is 219 px wide with 219 px for items (it was 208) and scrolls. `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65.
 
+### Menu state: one value read once
+
+**Why:** the owner said "Fix all" after /ponytail-audit (finding 1: the drawer's open state was read twice in `syncMenuState`).
+
+**What:** `syncMenuState` in `public/js/app.js` uses `expanded` for the phone "More" tab too; the second `const open` line is gone. No change on screen.
+
+**Checked:** `npm run check` OK; 423 unit and 65 browser tests pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
