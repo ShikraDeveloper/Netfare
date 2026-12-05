@@ -95,15 +95,13 @@ svg { display: block; }
 .nav-item .icon { flex: none; }
 
 .sidebar-foot { border-top: 1px solid var(--border); padding: 14px 6px 2px; }
-.company-card { display: flex; align-items: center; gap: 10px; }
+.company-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 9px; background: none; color: var(--sidebar-muted); font: inherit; text-align: left; cursor: pointer; }
+.company-card:hover, .company-card:focus-visible, .tn-pop.open > .company-card { background: var(--surface); }
 .company-card .avatar { font-size: 12px; width: 34px !important; height: 34px !important; }
-.company-meta { min-width: 0; }
+.company-meta { flex: 1; min-width: 0; }
 .company-meta strong { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .company-meta span { display: block; font-size: 10.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.company-meta { flex: 1; }
-.company-actions { display: flex; gap: 2px; margin-left: auto; }
-.company-actions .icon-btn { color: #94a3b8; width: 30px; height: 30px; }
-.company-actions .icon-btn:hover, .company-actions .icon-btn:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.sidebar-foot .tn-panel-account { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; }
 
 .sidebar-scrim {
   position: fixed;
@@ -167,7 +165,9 @@ html:not(.nav-ready) .main { transition: none !important; }
   html.nav-collapsed .side-search .icon { width: 18px; height: 18px; }
   html.nav-collapsed .side-tools .tn-new { width: 32px; height: 32px; padding: 0; margin: 4px 0; border-radius: 50%; }
   html.nav-collapsed .side-tools .tn-panel-new { left: 0; right: auto; }
-  html.nav-collapsed :is(.company-card, .company-actions) { flex-direction: column; margin: 0; }
+  html.nav-collapsed .company-card { justify-content: center; padding: 4px; }
+  html.nav-collapsed .company-card > .icon { display: none; }
+  html.nav-collapsed .sidebar-foot .tn-panel-account { bottom: 0; left: calc(100% + 10px); }
   html.nav-collapsed .sidebar-foot { padding-inline: 0; }
   html.nav-collapsed .nav-toggle { position: static; margin: 0 auto 10px; }
 }

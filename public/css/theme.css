@@ -232,7 +232,7 @@ html[data-theme="dark"] .auth-logo-dark { display: block; }
   color: var(--accent);
   font-weight: 650;
 }
-html[data-theme="dark"] :is(.nav-item:not(.active):hover, .slide-tile) { background: var(--surface-3); }
+html[data-theme="dark"] :is(.nav-item:not(.active):hover, .slide-tile, .company-card:hover, .company-card:focus-visible, .tn-pop.open > .company-card, html.nav-collapsed .side-search:hover) { background: var(--surface-3); }
 .nav-item .icon { color: var(--sidebar-muted); }
 .nav-item.active .icon { color: var(--accent); }
 .sidebar-foot { border-top-color: var(--border); }

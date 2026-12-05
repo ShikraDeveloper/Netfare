@@ -289,8 +289,19 @@ export function buildTopNav(root, { onPassword, onSignOut } = {}) {
       ${searchButtonHtml()}
       ${newMenuHtml()}
       <div class="tn-tools" data-tools-slot></div>
+      ${accountMenuHtml(`<button type="button" class="tn-account" aria-expanded="false" aria-haspopup="true" title="Your account"><span aria-hidden="true">${avatar(user?.full_name || company, 30)}</span><span class="sr-only">Your account</span></button>`)}
+    </div>`;
+
+  bindAccountMenu(root, { onPassword, onSignOut });
+}
+
+// Settings, password and sign out under the user's picture (top menu and side menu).
+export function accountMenuHtml(trigger) {
+  const company = store.settings?.company_name || 'My Company';
+  const user = store.user;
+  return `
       <div class="tn-pop" data-pop="account">
-        <button type="button" class="tn-account" aria-expanded="false" aria-haspopup="true" title="Your account"><span aria-hidden="true">${avatar(user?.full_name || company, 30)}</span><span class="sr-only">Your account</span></button>
+        ${trigger}
         <div class="tn-panel tn-panel-account" hidden>
           <div class="tn-account-head">
             <strong>${esc(user?.full_name || company)}</strong>
@@ -300,9 +311,10 @@ export function buildTopNav(root, { onPassword, onSignOut } = {}) {
           <button type="button" class="tn-account-item" data-account-action="password">${icon('lock', 15)}<span>Change your password</span></button>
           <button type="button" class="tn-account-item" data-account-action="signout">${icon('logout', 15)}<span>Sign out</span></button>
         </div>
-      </div>
-    </div>`;
+      </div>`;
+}
 
+export function bindAccountMenu(root, { onPassword, onSignOut } = {}) {
   root.querySelector('[data-account-action="password"]')?.addEventListener('click', () => { closePops(); onPassword?.(); });
   root.querySelector('[data-account-action="signout"]')?.addEventListener('click', () => { closePops(); onSignOut?.(); });
   bindPops(root);

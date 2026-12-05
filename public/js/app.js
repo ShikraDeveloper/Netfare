@@ -9,7 +9,7 @@ import { openChangePassword } from './views/account.js';
 import { keepCheckingForUpdates } from './updates.js';
 import { startReminderAlerts } from './reminders.js';
 import {
-  MENU_GROUPS, SECTION_AREAS, bindPops, buildTopNav, canOpen, getMenuMode, markTopNav, newMenuHtml,
+  MENU_GROUPS, SECTION_AREAS, accountMenuHtml, bindAccountMenu, bindPops, buildTopNav, canOpen, getMenuMode, markTopNav, newMenuHtml,
   rememberRecent, searchButtonHtml, visibleGroups,
 } from './menu.js';
 import { icon, esc, avatar, setHeader, slideTile, toast } from './ui.js';
@@ -346,22 +346,16 @@ function updateSidebarFooter() {
   const foot = document.getElementById('sidebar-foot');
   const name = store.settings?.company_name || 'My Company';
   const user = store.user;
-  foot.innerHTML = `
-    <div class="company-card">
+  foot.innerHTML = accountMenuHtml(`
+    <button type="button" class="company-card" aria-expanded="false" aria-haspopup="true" title="Your account">
       ${avatar(user?.full_name || name, 34)}
-      <div class="company-meta">
+      <span class="company-meta">
         <strong>${esc(user?.full_name || name)}</strong>
         <span>${esc(user ? `${user.is_admin ? 'Admin' : 'Staff'} · ${name}` : 'Local ledger · v1.0')}</span>
-      </div>
-      <div class="company-actions">
-        <a class="icon-btn" href="#/settings" data-section="settings" aria-label="Settings" title="Settings">${icon('settings', 16)}</a>
-        <button type="button" class="icon-btn" data-account="password" aria-label="Change your password" title="Change your password">${icon('lock', 16)}</button>
-        <button type="button" class="icon-btn" data-account="signout" aria-label="Sign out" title="Sign out">${icon('logout', 16)}</button>
-      </div>
-    </div>
-  `;
-  foot.querySelector('[data-account="password"]').addEventListener('click', () => openChangePassword());
-  foot.querySelector('[data-account="signout"]').addEventListener('click', () => signOut());
+      </span>
+      ${icon('selector', 15)}
+    </button>`);
+  bindAccountMenu(foot, { onPassword: () => openChangePassword(), onSignOut: () => signOut() });
 }
 
 function openSidebar() {

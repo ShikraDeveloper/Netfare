@@ -1562,6 +1562,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** seen on the demo at 1280px (rail, and the New panel opens); `npm run check` OK; 423 unit and 65 browser tests pass.
 
+### Side menu: Settings, password and sign out under the avatar
+
+**Why:** the owner said "Need to improve avatar or nichay setting i think sub avatar k andr hona chaiye", then approved the mockup ("Haan, bana do").
+
+**What:** the side menu's foot is one button (avatar, name, ⇅). It opens the same account menu as the top menu (name, Settings, Change your password, Sign out): upward in the big menu, to the right in the folded menu, where only the avatar shows. The three loose icons are gone. `accountMenuHtml` and `bindAccountMenu` in `public/js/menu.js` are shared by both menus; a `selector` icon was added in `ui.js`. The staff sign-out e2e step now goes through this menu.
+
+**Checked:** seen on the demo at 1280px, big and folded; `npm run check` OK; 423 unit and 65 browser tests pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
