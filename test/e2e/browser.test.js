@@ -2003,18 +2003,29 @@ test('quiet transitions run, mark wrong input, and switch off for reduced motion
   await burger.click();
   assert.doesNotMatch(await page.locator('#sidebar').getAttribute('class'), /\bopen\b/);
 
-  // Desktop: the hamburger folds into ← while the sidebar is shown, ☰ when hidden.
+  // Desktop: the menu's own button folds it into an icon rail and back; no ☰ at the title.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openRoute('/dashboard');
-  const topLine = () => page.evaluate(() => getComputedStyle(document.querySelector('#menu-btn .burger-top')).transform);
-  assert.equal(await page.locator('#menu-btn').getAttribute('aria-expanded'), 'true');
-  assert.notEqual(await topLine(), 'none', 'arrow while the sidebar is shown');
-  await page.locator('#menu-btn').click();
-  assert.equal(await page.locator('#menu-btn').getAttribute('aria-expanded'), 'false');
-  assert.equal(await topLine(), 'none', 'hamburger while the sidebar is hidden');
-  await page.locator('#menu-btn').click();
-  assert.equal(await page.locator('#menu-btn').getAttribute('aria-expanded'), 'true');
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  const toggle = page.locator('#nav-toggle');
+  assert.equal(await page.locator('#menu-btn').isVisible(), false);
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await page.waitForFunction(() => document.querySelector('#sidebar').getBoundingClientRect().width === 64);
+  assert.equal(await page.locator('#main-nav .nav-item.active span').isVisible(), false, 'icons only');
+  await page.keyboard.press('Control+Backslash');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await page.waitForFunction(() => document.querySelector('#sidebar').getBoundingClientRect().width === 248);
+
+  // Inner pages: Back and the path; Back returns to the list.
+  await openRoute('/invoices');
+  const back = page.locator('#page-back');
+  assert.equal(await back.isVisible(), false, 'no Back on a menu page');
+  await page.locator('#invoice-body tr[data-id]').first().click();
+  await back.waitFor();
+  assert.equal(await page.locator('#page-crumb').innerText(), 'Sales / Invoices');
+  await back.click();
+  await page.waitForURL(/#\/invoices$/);
   assertNoConsoleErrors();
 });
 

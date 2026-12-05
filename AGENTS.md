@@ -139,6 +139,7 @@ Demo server for looking at screens (scratch data only):
 - In 1.0.39: a visa invoice's Record payment takes the visa's due deposit too (as a Receive payment); a supplier payment by Credit card needs the order number or website as Reference.
 - In 1.0.39: audit fixes. A set off voided the same day it was typed voids both sides today; a deposit part paid by a receipt is undone only by voiding that receipt; 1200 is `SYSTEM_CODES.PREPAYMENTS`.
 - In 1.0.39: "Ledger" look: black and white app, green money in, red money due, light grey side menu, system font, 8px corners, no shadows. Document colours (Settings → Documents) unchanged. The Netfare logo and icons are black and grey too (the landing page in `website/` and the og image still have the old colours). The desktop window and setup screen use the Ledger colours; the DSR lights up its own Home menu item. Dashboard: monthly bars with this month's revenue, expenses and profit under them; grey customer avatars. The chart and profit are sent only to users with Reports rights (and the admin); the dashboard data has no margins or job costs, and each Recent list only goes to users who may open that area.
+- Not released yet (after 1.0.39): the side menu folds into an icon rail with its own button (Ctrl/⌘ + \); inner pages have "‹ Back" and the path ("Sales / Invoices") above the title (`updatePath` in app.js).
 - Not released yet (after 1.0.39): the open page's tile in the side menu and in Settings slides to the new item, leading edge first (`slideTile` in ui.js, the owner's reel of 10 Nov).
 - Not released yet (after 1.0.39): small Ledger touches. The side menu is one shade off the page, the open page is a white tile, list document numbers are blue, and late is a clear orange. The logo is unchanged.
 - In 1.0.39: Quick expense by Credit card asks for the order number on the form; 112 dead colour lines removed from styles.css (theme.css sets them).
@@ -157,7 +158,7 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
-- Release 1.0.40: the Ledger touches, their audit fixes and the sliding menu tile are on `main`, not released yet.
+- Release 1.0.40: the Ledger touches, their audit fixes, the sliding menu tile, the icon rail and Back are on `main`, not released yet.
 - Decide whether the card fee of 307.26 in account 6700 is right.
 - The bank account showed a closing of −228.44 on 25 Nov: a bank receipt may be missing from earlier days.
 - `data/` in this folder can go to the Trash if the owner no longer needs it. Only the owner may move it.

@@ -238,7 +238,7 @@ export function newMenuHtml() {
   if (!actions.length) return '';
   return `
     <div class="tn-pop" data-pop="new">
-      <button type="button" class="btn btn-primary btn-sm tn-new" aria-expanded="false" aria-haspopup="true">${icon('plus', 14)}<span>New</span></button>
+      <button type="button" class="btn btn-primary btn-sm tn-new" aria-expanded="false" aria-haspopup="true" title="New">${icon('plus', 14)}<span>New</span></button>
       <div class="tn-panel tn-panel-new" hidden>
         <div class="tn-panel-head">Create</div>
         <div class="tn-new-grid">${actionLinksHtml(actions, 'tn-new-item')}</div>

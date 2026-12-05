@@ -379,6 +379,7 @@ function closeSidebar() {
 }
 
 const menuBtn = document.getElementById('menu-btn');
+const navToggle = document.getElementById('nav-toggle');
 // On phones the hamburger reappears at the top of the open sidebar and turns
 // into ✕; it closes the sidebar.
 document.getElementById('sidebar-close')?.addEventListener('click', () => closeSidebar());
@@ -402,6 +403,10 @@ function syncMenuState() {
   }
   menuBtn.setAttribute('aria-label', expanded ? 'Hide navigation' : 'Show navigation');
   menuBtn.title = expanded ? 'Hide navigation' : 'Show navigation';
+  const small = desktopNavCollapsed();
+  navToggle.setAttribute('aria-expanded', String(!small));
+  navToggle.setAttribute('aria-label', small ? 'Make the menu big' : 'Make the menu small');
+  navToggle.title = `${small ? 'Make the menu big' : 'Make the menu small'} (${navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl'} + \\)`;
 }
 
 function toggleDesktopNav() {
@@ -421,10 +426,44 @@ menuBtn.addEventListener('click', () => {
   }
 });
 scrim.addEventListener('click', closeSidebar);
+navToggle.innerHTML = icon('sidebar', 18);
+navToggle.addEventListener('click', toggleDesktopNav);
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && sidebar.classList.contains('open')) closeSidebar();
+  if (event.key === '\\' && (event.ctrlKey || event.metaKey) && !mobileNav.matches) {
+    event.preventDefault();
+    toggleDesktopNav();
+  }
 });
+
+// Inner pages (a document, a customer, a report) get Back and the path above
+// the title. Back returns to the page you came from, or to the list.
+const trail = [];
+const pageBack = document.getElementById('page-back');
+const pageCrumb = document.getElementById('page-crumb');
+pageBack.innerHTML = `${icon('chevronLeft', 15)}<span>Back</span>`;
+pageBack.addEventListener('click', (event) => {
+  if (trail.length < 2) return;
+  event.preventDefault();
+  history.back();
+});
+
+function updatePath(section) {
+  const here = location.hash || '#/dashboard';
+  if (trail.at(-2) === here) trail.pop();
+  else if (trail.at(-1) !== here) trail.push(here);
+  const groups = visibleGroups({ menu: true });
+  const group = groups.find((g) => g.items.some((item) => item.section === section));
+  const item = group?.items.find((i) => i.section === section);
+  const inner = !groups.some((g) => g.items.some((i) => i.href === here.split('?')[0]));
+  pageBack.hidden = !inner;
+  pageBack.href = item?.href || '#/dashboard';
+  pageCrumb.innerHTML = [
+    group && group.items.length > 1 ? esc(group.label) : '',
+    inner && item ? `<a href="${item.href}">${esc(item.label)}</a>` : '',
+  ].filter(Boolean).join(' / ');
+}
 
 // Crossing the breakpoint should never leave the mobile overlay (or its
 // scroll lock) behind.
@@ -475,6 +514,7 @@ async function renderRoute() {
   const match = route.pattern.exec(path);
   const viewEl = document.getElementById('view');
   updateNav(route.section);
+  updatePath(route.section);
   closeSidebar();
   setHeader({ title: '', subtitle: '', actions: '' });
   viewEl.setAttribute('aria-busy', 'true');

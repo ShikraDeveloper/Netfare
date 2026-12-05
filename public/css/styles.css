@@ -134,20 +134,37 @@ svg { display: block; }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; padding-top: 2px; flex: 0 1 auto; min-width: 0; }
 
 .menu-btn { margin-top: 2px; }
+/* Inner pages: Back, and the path above the title. */
+.page-back { flex: none; margin-top: 2px; }
+.page-crumb { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.page-crumb:empty { display: none; }
+.page-crumb a { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
 
 /* No transition on the first paint, so the sidebar does not animate in/out on load. */
 html:not(.nav-ready) .sidebar,
 html:not(.nav-ready) .main { transition: none !important; }
 
+/* The menu's own button folds it into an icon rail (Ctrl + \); phones keep ☰. */
+.nav-toggle { position: absolute; top: 22px; right: 12px; }
+@media (max-width: 900px) { .sidebar .nav-toggle { display: none; } }
 @media (min-width: 901px) {
-  .sidebar { transition: transform 0.22s ease; }
+  .topbar .menu-btn { display: none; }
+  .sidebar { transition: width 0.22s ease, padding 0.22s ease; }
   .main { transition: margin-left 0.22s ease; }
-  html.nav-collapsed .sidebar {
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform 0.22s ease, visibility 0s linear 0.22s;
-  }
-  html.nav-collapsed .main { margin-left: 0; }
+  /* Folded: icons only; each item's name shows on hover (its title). */
+  html.nav-collapsed .sidebar { width: 64px; padding-inline: 8px; }
+  html.nav-collapsed .main { margin-left: 64px; }
+  html.nav-collapsed :is(.brand, .nav-group-label, .nav-item span, .company-meta, .side-search span, .side-search kbd, .side-tools .tn-new span) { display: none; }
+  html.nav-collapsed .nav-group.collapsed .nav-group-items { display: flex; }
+  html.nav-collapsed .nav-group + .nav-group { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
+  html.nav-collapsed .nav-item { justify-content: center; padding-inline: 0; }
+  html.nav-collapsed .nav { scrollbar-width: none; }
+  html.nav-collapsed .side-tools { grid-template-columns: 1fr; padding-inline: 0; }
+  html.nav-collapsed .side-search { justify-content: center; padding: 0; }
+  html.nav-collapsed .side-tools .tn-panel-new { left: 0; right: auto; }
+  html.nav-collapsed :is(.company-card, .company-actions) { flex-direction: column; margin: 0; }
+  html.nav-collapsed .sidebar-foot { padding-inline: 0; }
+  html.nav-collapsed .nav-toggle { position: static; margin: 0 auto 10px; }
 }
 
 .view { padding: 8px 34px 52px; width: 100%; max-width: 1500px; margin: 0 auto; }
@@ -1681,15 +1698,6 @@ details.ledger-checks[open] > :not(summary),
 }
 @keyframes t-burger-out { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: scale(0.6) rotate(90deg); filter: blur(2px); } }
 @keyframes t-burger-in { from { opacity: 0; transform: scale(0.6) rotate(-90deg); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
-/* 8. Desktop hamburger: while the sidebar is shown the lines fold into a ←
-      ("hide sidebar"); hidden again, they open back into ☰. */
-.burger line { transform-box: view-box; transition: transform var(--t-base) var(--t-ease-out); }
-.burger-top { transform-origin: 4px 6px; }
-.burger-bottom { transform-origin: 4px 18px; }
-@media (min-width: 901px) {
-  .menu-btn[aria-expanded="true"] .burger-top { transform: translate(0, 6px) rotate(-45deg) scaleX(0.53); }
-  .menu-btn[aria-expanded="true"] .burger-bottom { transform: translate(0, -6px) rotate(45deg) scaleX(0.53); }
-}
 /* 5. Page change */
 .view.t-page-enter > * { animation: t-page var(--t-base) var(--t-ease-out); }
 
@@ -1701,7 +1709,6 @@ details.ledger-checks[open] > :not(summary),
   .toast-success.show .icon, .toast-success.show .icon path,
   .t-shake, .view.t-page-enter > * { animation: none !important; }
   .tab-icons > span { transition: none !important; }
-  .burger line { transition: none !important; }
   .sidebar.open .sidebar-close .burger-open, .sidebar.open .sidebar-close .burger-close { animation: none !important; }
 }
 @media print {

@@ -24,6 +24,7 @@
         <img class="brand-logo brand-logo-dark" src="/brand/netfare-logo-notag-white.svg" alt="" width="138" height="48">
         <span class="brand-tagline">Invoicing &amp; Books</span>
       </a>
+      <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-controls="sidebar" aria-expanded="true"></button>
       <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close menu" aria-controls="sidebar">
         <svg class="burger-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         <svg class="burger-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -44,7 +45,9 @@
             <line class="burger-bottom" x1="4" y1="18" x2="20" y2="18"/>
           </svg>
         </button>
+        <a class="btn btn-secondary btn-sm page-back" id="page-back" href="#/dashboard" hidden></a>
         <div class="page-heading">
+          <div class="page-crumb" id="page-crumb"></div>
           <h1 id="page-title">Dashboard</h1>
           <p id="page-subtitle"></p>
         </div>

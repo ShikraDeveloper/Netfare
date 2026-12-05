@@ -1507,6 +1507,18 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65 (the shell test now checks the tile sits on the open page and moves to Invoices). On the demo server: Dashboard → Invoices stretches (129 px mid-move) and lands; folding Home moves it up with Invoices; folding Invoices' own group hides it; Settings sections slide; light and dark.
 
+### Menu folds into an icon rail; Back and the path on inner pages
+
+**Why:** The owner: "i want to improve side menu collapse and open and back button on any page", then approved the mockup ("Haan, bana do"). The "←" beside the page title looked like Back but hid the menu.
+
+**What:**
+- The side menu has its own button (sidebar icon, top right of the menu). It folds the menu into a 64 px rail of icons: groups show all their items with a line between groups, each item's name shows on hover (its title), and search, New, settings, password and sign out stay as icons. Ctrl + \ (⌘ + \ on a Mac) does the same. The choice is kept as before (`ledgerly.navCollapsed`). The old topbar ☰ (that turned into ←) is hidden on desktop; phones keep ☰ and the drawer as before.
+- Inner pages (a document, a customer, a report, Settings) show "‹ Back" before the title. It goes to the page you came from in the app (`history.back()`, so list filters stay), or to the menu page of that section when the page was opened directly.
+- Above the title, the path: the menu group, and on inner pages a link to the section ("Sales / Invoices").
+- The New button has a title, so it keeps a name in the rail.
+
+**Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65 (the menu test now folds and opens the rail with the button and Ctrl + \, and Back on an invoice returns to Invoices; axe asked for the path links to be underlined). On the demo server: rail with the tile on Invoices, Back after opening directly and after a click, the path on Reports, DSR and Settings, phone width.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
