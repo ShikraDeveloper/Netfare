@@ -1519,6 +1519,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65 (the menu test now folds and opens the rail with the button and Ctrl + \, and Back on an invoice returns to Invoices; axe asked for the path links to be underlined). On the demo server: rail with the tile on Invoices, Back after opening directly and after a click, the path on Reports, DSR and Settings, phone width.
 
+### Side menu: no scroll line unless the mouse is on it
+
+**Why:** The owner, pointing at the grey scroll line in the side menu: "Ye scroll wali line nai anni chaiye i think right ?"
+
+**What:** The menu still scrolls. Its scroll line is thin and clear, and shows (in `--border-strong`) only while the mouse is on the menu. The icon rail has none.
+
+**Checked:** `npm run check`; `npm test` 423 of 423; `npm run test:e2e` 65 of 65. On the demo server the menu's computed scroll colours are clear.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

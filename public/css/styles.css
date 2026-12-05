@@ -61,6 +61,10 @@ svg { display: block; }
 .brand-tagline { font-family: var(--font-mono, ui-monospace, monospace); font-size: 8.5px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; margin: -9px 0 0 6px; white-space: nowrap; }
 
 .nav { position: relative; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; padding-bottom: 12px; }
+/* The menu still scrolls; its scroll line shows only while the mouse is on it. */
+.nav { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.nav:hover { scrollbar-color: var(--border-strong) transparent; }
+html.nav-collapsed .nav { scrollbar-width: none; }
 
 .nav-group-label {
   font-size: 10px;
@@ -158,7 +162,6 @@ html:not(.nav-ready) .main { transition: none !important; }
   html.nav-collapsed .nav-group.collapsed .nav-group-items { display: flex; }
   html.nav-collapsed .nav-group + .nav-group { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
   html.nav-collapsed .nav-item { justify-content: center; padding-inline: 0; }
-  html.nav-collapsed .nav { scrollbar-width: none; }
   html.nav-collapsed .side-tools { grid-template-columns: 1fr; padding-inline: 0; }
   html.nav-collapsed .side-search { justify-content: center; padding: 0; }
   html.nav-collapsed .side-tools .tn-panel-new { left: 0; right: auto; }
