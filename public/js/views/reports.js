@@ -8,6 +8,7 @@ import { bookingMargin, visaMargin } from './reports/margins.js';
 import { portalWallets } from './reports/portal-wallets.js';
 import { visaDeposits } from './reports/visa-deposits.js';
 import { bankCharges } from './reports/bank-charges.js';
+import { monthStatement } from './reports/month-statement.js';
 
 // Reports grouped by who uses them. `period` reports take a date range,
 // `asOf` reports a single date.
@@ -15,6 +16,7 @@ const REPORTS = [
   { key: 'daily-sales', group: 'daily', label: 'Daily sales', title: 'Daily Sales Report', icon: 'cash', kind: 'period' },
   { key: 'ar-aging', group: 'daily', label: 'Who owes us', title: 'Trade Receivables Aging', icon: 'invoice', kind: 'asOf' },
   { key: 'visa-deposits', group: 'daily', label: 'Visa deposits', title: 'Visa Security Deposits', icon: 'visa', kind: 'none' },
+  { key: 'month-statement', group: 'performance', label: 'Month statement', title: 'Month Statement', icon: 'reports', kind: 'period' },
   { key: 'income-statement', group: 'performance', label: 'Profit or loss', title: 'Statement of Profit or Loss', icon: 'trendUp', kind: 'period' },
   { key: 'booking-margin', group: 'performance', label: 'Booking gross profit', title: 'Booking Gross Profit', icon: 'plane', kind: 'period' },
   { key: 'visa-margin', group: 'performance', label: 'Visa gross profit', title: 'Visa Gross Profit', icon: 'visa', kind: 'period' },
@@ -52,6 +54,7 @@ function reportsHome(container) {
 }
 
 function renderReport(key, data) {
+  if (key === 'month-statement') return monthStatement(data);
   if (key === 'income-statement') return incomeStatement(data);
   if (key === 'balance-sheet') return balanceSheet(data);
   if (key === 'trial-balance') return trialBalance(data);
@@ -65,6 +68,16 @@ function renderReport(key, data) {
 }
 
 async function fetchReport(key, filters) {
+  if (key === 'month-statement') {
+    const range = { from: filters.from, to: filters.to };
+    const [dsr, pnl, position, owed] = await Promise.all([
+      api.get('/reports/daily-sales', { ...range, staff: filters.staff }),
+      api.get('/reports/income-statement', range),
+      api.get('/reports/balance-sheet', { as_of: filters.to }),
+      api.get('/reports/ar-aging', { as_of: filters.to }),
+    ]);
+    return { dsr, pnl, position, owed };
+  }
   if (key === 'income-statement') {
     return api.get('/reports/income-statement', { from: filters.from, to: filters.to });
   }

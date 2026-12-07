@@ -1586,6 +1586,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** clean copy: `npm run check` OK, `npm test` 423/423, `npm run test:e2e` 65/65. Release run 47525237115 passed: Mac arm64 and x64 .dmg, Windows .exe and latest.json (version 1.0.40) published, "Smoke test passed" for both builds, `releases/latest` is v1.0.40.
 
+### Reports: Month statement
+
+**Why:** the owner asked "month complete honay per full statement kesay nikalay jaha sub details ho", approved the mockup ("Haan, bana do").
+
+**What:** Reports → How the business is doing → **Month statement** (`public/js/views/reports/month-statement.js`). For the chosen period (default this month) it shows a summary page (Sales, Gross profit, Expenses, Net profit cards; sales by type with counts; how the sales were paid; cash, bank and petty cash opening + in − out = closing), then the existing Profit or loss, Financial position and Who owes us (both at the end date) and the DSR with every sale. Each part prints on its own page. It calls the four existing report endpoints, so no new server code and the figures match those reports. README has a Month statement section.
+
+**Checked:** new e2e test (five parts, net profit card = Profit or loss, sales card = revenue) and the route added to the axe light/dark check; printed from a copy of the books for 1–7 Dec 2026 (Sales 6,340.00, Gross profit 1,289.54, Expenses 178.97, Net profit 1,110.57; 6 pages); `npm run check` OK; 423 unit and 66 browser tests pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

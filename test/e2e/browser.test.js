@@ -2036,7 +2036,7 @@ test('the reports home groups reports and each report has quick periods', async 
     (await home.locator('h2').allInnerTexts()).map((text) => text.trim().toLowerCase()),
     ['daily work', 'how the business is doing', 'for your accountant'],
   );
-  assert.equal(await home.locator('[data-report-link]').count(), 11);
+  assert.equal(await home.locator('[data-report-link]').count(), 12);
   await home.locator('[data-report-link="income-statement"]').click();
   await page.locator('[data-profit-or-loss]').waitFor();
   assert.match(await page.locator('#page-title').innerText(), /Statement of Profit or Loss/);
@@ -2048,6 +2048,22 @@ test('the reports home groups reports and each report has quick periods', async 
   assert.match(await page.locator('#report-to').inputValue(), /^\d{4}-\d{2}-\d{2}$/);
   await page.locator('#page-actions [data-all-reports]').click();
   await page.locator('[data-reports-home]').waitFor();
+  assertNoConsoleErrors();
+});
+
+test('the month statement puts the summary and the month reports together, with the same figures', async () => {
+  await openRoute('/reports/month-statement');
+  const statement = page.locator('[data-month-statement]');
+  await statement.waitFor();
+  // Summary, profit or loss, financial position, who owes us, then the DSR.
+  assert.equal(await statement.locator(':scope > .month-part').count(), 5);
+  assert.equal(await statement.locator('[data-profit-or-loss]').count(), 1);
+  assert.equal(await statement.locator('[data-dsr]').count(), 1);
+  const amount = (selector) => statement.locator(selector).innerText().then((text) => text.trim());
+  assert.equal(await amount('[data-month-net] strong'), await amount('[data-profit-for-period] .amount'), 'net profit card = profit or loss');
+  const toCents = (text) => Math.round(Number(String(text).replace(/[^0-9.-]/g, '')) * 100);
+  const pnl = await getJson(baseUrl, `/api/reports/income-statement?from=${await page.locator('#report-from').inputValue()}&to=${await page.locator('#report-to').inputValue()}`);
+  assert.equal(toCents(await amount('[data-month-sales] strong')), pnl.revenue_total_cents, 'sales card = revenue');
   assertNoConsoleErrors();
 });
 
@@ -2537,6 +2553,7 @@ test('axe WCAG 2.1 AA audit is clean across light and dark themes', async () => 
     `/audit-chain/booking/${bookings[0].id}`,
     '/settings',
     '/reports/income-statement',
+    '/reports/month-statement',
     '/reports/balance-sheet',
     '/reports/trial-balance',
     '/reports',

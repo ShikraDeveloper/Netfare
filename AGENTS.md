@@ -141,6 +141,7 @@ Demo server for looking at screens (scratch data only):
 - In 1.0.39: "Ledger" look: black and white app, green money in, red money due, light grey side menu, system font, 8px corners, no shadows. Document colours (Settings → Documents) unchanged. The Netfare logo and icons are black and grey too (the landing page in `website/` and the og image still have the old colours). The desktop window and setup screen use the Ledger colours; the DSR lights up its own Home menu item. Dashboard: monthly bars with this month's revenue, expenses and profit under them; grey customer avatars. The chart and profit are sent only to users with Reports rights (and the admin); the dashboard data has no margins or job costs, and each Recent list only goes to users who may open that area.
 - In 1.0.40: the side menu folds into an icon rail with its own button (Ctrl/⌘ + \); inner pages have "‹ Back" and the path ("Sales / Invoices") above the title (`updatePath` in app.js).
 - In 1.0.40: the open page's tile in the side menu and in Settings slides to the new item, leading edge first (`slideTile` in ui.js, the owner's reel of 10 Nov).
+- Not released yet (after 1.0.40): Reports → **Month statement**: a summary page, then Profit or loss, Financial position, Who owes us and the DSR for the same period, each on its own printed page (`views/reports/month-statement.js`, existing endpoints only).
 - In 1.0.40: in the folded menu, Search is a plain icon and New a small black circle, with a line under them.
 - In 1.0.40: the side menu foot is one avatar button that opens the account menu (Settings, password, sign out), shared with the top menu (`accountMenuHtml` in menu.js).
 - In 1.0.40: small Ledger touches. The side menu is one shade off the page, the open page is a white tile, list document numbers are blue, and late is a clear orange. The logo is unchanged.
@@ -160,6 +161,7 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
+- Release the Month statement (on `main` after 1.0.40, not released yet).
 - Decide whether the card fee of 307.26 in account 6700 is right.
 - The bank account showed a closing of −228.44 on 25 Nov: a bank receipt may be missing from earlier days.
 - `data/` in this folder can go to the Trash if the owner no longer needs it. Only the owner may move it.

@@ -388,6 +388,10 @@ A refundable security deposit taken for a visa is **not a sale**. It is the cust
 - **Reports → Visa deposits:** the deposit register (still held or all), with totals for 2600, 1460 and in hand, flagging deposits on cancelled or rejected visas (*refund due*) and deposits held over 90 days.
 - **Ledger checks** compare 2600 with the deposits still held and 1460 with the deposits held by suppliers. Both accounts are control accounts: manual journals cannot post to them.
 
+### Month statement
+
+**Reports → Month statement** puts a month (or any period, default this month) in one printout: a summary page (sales, gross profit, expenses and net profit; sales by type and how they were paid; cash, bank and petty cash opening + in − out = closing), then **Profit or loss** for the period, **Financial position** and **Who owes us** at the end date, and the **Daily sales** report with every sale, each on its own page. The figures come from those reports, so they always agree.
+
 ### Daily sales report (DSR)
 
 **Reports → Daily sales** is laid out like a travel counter's daily report, for one day (**Today**) or any period. Amounts are in AED; it prints on A4 landscape.
