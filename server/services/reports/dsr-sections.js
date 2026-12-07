@@ -27,6 +27,8 @@ const FLOW_LABELS = {
   receipt: 'Customer receipts',
   advance_refund: 'Advance refunds',
   bill_payment: 'Supplier payments',
+  supplier_payment: 'Supplier payments',
+  expense_payment: 'Expenses',
   portal_topup: 'Portal top-ups',
   portal_refund: 'Portal withdrawals',
   cash_deposit: 'Cash deposited / transferred',
@@ -48,6 +50,11 @@ const FLOW_LABELS = {
   void: 'Voids of earlier days',
   bank_charges: 'Bank charges',
 };
+
+// A bill that is not a booking's, a visa's or a visa deposit's is an expense
+// (quick expense, compliance, bank debit, equipment). `b` is the bill.
+const EXPENSE_BILL = `b.booking_id IS NULL AND b.visa_id IS NULL
+  AND NOT EXISTS (SELECT 1 FROM visa_deposit_events de WHERE de.bill_id = b.id)`;
 
 function flowLabel(type) {
   return FLOW_LABELS[type] || type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -314,6 +321,11 @@ function dsrSections(db, start, end, items) {
            CASE WHEN l.description LIKE 'Bank charges ·%' THEN 'bank_charges'
                 -- The void of a cash deposit is a move back, not a general reversal.
                 WHEN e.id IN (SELECT void_entry_id FROM cash_deposits WHERE void_entry_id IS NOT NULL) THEN 'cash_deposit'
+                WHEN e.source_type = 'bill_payment' AND EXISTS (
+                  SELECT 1 FROM bill_payments bp JOIN bills b ON b.id = bp.bill_id WHERE bp.id = e.source_id AND ${EXPENSE_BILL}
+                ) THEN 'expense_payment'
+                -- Pay supplier (one transfer for several bills) is a supplier payment too.
+                WHEN e.source_type = 'supplier_payment' THEN 'bill_payment'
                 ELSE e.source_type END AS source_type,
            CASE WHEN e.source_type = 'portal_topup' AND l.description NOT LIKE 'Bank charges ·%'
                 THEN (SELECT p.name FROM portal_topups t JOIN supplier_portals p ON p.id = t.portal_id WHERE t.id = e.source_id) END AS detail,
@@ -368,6 +380,34 @@ function dsrSections(db, start, end, items) {
     WHERE v.entry_date >= ? AND v.entry_date <= ? AND NOT (d.deposit_date >= ? AND d.deposit_date <= ?)
     ORDER BY 3, 1, 6
   `).all(start, end, start, end, start, end, start, end);
+  // Each payment to a supplier or for an expense, with who got it: the same
+  // ledger lines as the Supplier payments and Expenses lines above.
+  const paidOut = db.prepare(`
+    SELECT e.entry_date AS date, e.source_type, a.code, SUM(l.credit_cents - l.debit_cents) AS amount_cents,
+           COALESCE(bp.number, sp.number) AS number, b.id AS bill_id, b.number AS bill_number,
+           COALESCE(bv.name, sv.name) AS paid_to,
+           CASE WHEN b.id IS NOT NULL AND ${EXPENSE_BILL} THEN 'expense' ELSE 'supplier' END AS kind,
+           CASE WHEN b.booking_id IS NOT NULL THEN 'Ticket' WHEN b.visa_id IS NOT NULL THEN 'Visa'
+                WHEN NOT (${EXPENSE_BILL}) THEN 'Visa deposit'
+                ELSE (SELECT ac.code || ' ' || ac.name FROM bill_items bi JOIN accounts ac ON ac.id = bi.account_id
+                      WHERE bi.bill_id = b.id ORDER BY bi.amount_cents DESC LIMIT 1) END AS what,
+           (SELECT COUNT(*) FROM bill_payments x WHERE x.supplier_payment_id = sp.id) AS bills,
+           COALESCE(bp.reference, sp.reference) AS reference
+    FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.id = l.account_id
+    LEFT JOIN bill_payments bp ON e.source_type = 'bill_payment' AND bp.id = e.source_id
+    LEFT JOIN bills b ON b.id = bp.bill_id LEFT JOIN vendors bv ON bv.id = b.vendor_id
+    LEFT JOIN supplier_payments sp ON e.source_type = 'supplier_payment' AND sp.id = e.source_id
+    LEFT JOIN vendors sv ON sv.id = sp.vendor_id
+    WHERE e.source_type IN ('bill_payment', 'supplier_payment') AND a.code IN (${marks})
+      AND l.description NOT LIKE 'Bank charges ·%' AND e.entry_date >= ? AND e.entry_date <= ?
+      AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reversal_of_id = e.id AND r.entry_date >= ? AND r.entry_date <= ?)
+    GROUP BY e.id, a.code HAVING SUM(l.credit_cents - l.debit_cents) <> 0
+    ORDER BY e.entry_date, e.id
+  `).all(...codes, start, end, start, end).map(({ bills, ...row }) => ({
+    ...row,
+    mode: keyOf(row.code),
+    what: row.what || `Pay supplier · ${bills} bill${bills === 1 ? '' : 's'}`,
+  }));
   const cashOut = flowRows.filter((row) => row.cash_out_cents || row.bank_out_cents)
     .sort((a, b) => (b.cash_out_cents + b.bank_out_cents) - (a.cash_out_cents + a.bank_out_cents));
   const cashIn = flowRows.filter((row) => row.cash_in_cents || row.bank_in_cents)
@@ -413,6 +453,7 @@ function dsrSections(db, start, end, items) {
     deposit_kept: depositKept,
     collections,
     cash_out: cashOut,
+    paid_out: paidOut,
     cash_in: cashIn,
     transfers,
     summary: {

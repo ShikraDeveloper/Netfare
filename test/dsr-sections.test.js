@@ -328,3 +328,33 @@ test('a sale paid on its day keeps its cash column when the payment is voided la
   const cash = sections.summary.position.cash;
   assert.equal(cash.closing_cents, cash.opening_cents + cash.in_cents - cash.out_cents);
 });
+
+test('payments out are split into supplier payments and expenses, and Paid out names who got each', () => {
+  const day = '2026-11-12';
+  const office = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Office Mart')").run().lastInsertRowid);
+  const expense = billService.createBill(db, {
+    vendor_id: office, bill_date: day, items: [{ description: 'Paper', unit_price_cents: 4_500, account_id: account('6500').id }],
+  });
+  billService.recordBillPayment(db, expense.id, { amount_cents: 4_500, payment_date: day, payment_account_id: account('1000').id, method: 'Cash' });
+  // A ticket bill paid through Pay supplier (one transfer for the bill).
+  const job = bookingService.confirmBooking(db, bookingService.createBooking(db, {
+    customer_id: customerId, booking_date: day, due_date: day, destination: 'Dubai–Doha', pnr: 'CTR009',
+    sale_items: [pax('Zain', 1, { unit_price_cents: 90_000, account_id: account('4000').id })],
+    cost_items: [pax('Zain', 1, { unit_price_cents: 80_000, account_id: account('5000').id, vendor_id: vendorId, supplier_ref: '176-9' })],
+  }).id);
+  require('../server/services/supplier-payments').paySupplier(db, {
+    vendor_id: vendorId, payment_date: day, amount_cents: 80_000, payment_account_id: account('1010').id, method: 'Bank transfer',
+    allocations: [{ bill_id: job.bills[0].id, amount_cents: 80_000 }],
+  });
+
+  const sections = dailySales(db, day, day).sections;
+  const line = (label) => sections.cash_out.find((row) => row.label === label);
+  assert.equal(line('Expenses').cash_out_cents, 4_500);
+  assert.equal(line('Supplier payments').bank_out_cents, 80_000);
+  assert.deepEqual(sections.paid_out.map((row) => [row.paid_to, row.kind, row.mode, row.amount_cents]), [
+    ['Office Mart', 'expense', 'cash', 4_500],
+    ['Counter Airline', 'supplier', 'bank', 80_000],
+  ]);
+  assert.match(sections.paid_out[0].what, /6500/);
+  assert.match(sections.paid_out[1].what, /Pay supplier · 1 bill$/);
+});

@@ -1677,6 +1677,11 @@ test('the DSR shows sales by type with how each was settled, money out and a cas
   const bankOut = (await boxRows('data-dsr-bank')).find(([label]) => label === 'Out');
   assert.equal(toCents(paidTotal[1]), toCents(cashOut[1]) + toCents(bankOut[1]), 'payments total = cash out + bank out, without the move to petty cash');
   assert.equal(paid.reduce((sum, [, value]) => sum + toCents(value), 0), toCents(paidTotal[1]));
+  // Paid out lists each supplier payment and expense: it adds up to those two lines.
+  const paidOutTable = page.locator('[data-dsr-table="paid-out"] tfoot td.num');
+  const paidOutTotal = (await paidOutTable.allTextContents()).reduce((sum, value) => sum + toCents(value), 0);
+  const twoLines = paid.filter(([label]) => label === 'Supplier payments' || label === 'Expenses').reduce((sum, [, value]) => sum + Math.abs(toCents(value)), 0);
+  assert.equal(paidOutTotal, twoLines, 'Paid out = Supplier payments + Expenses');
   assert.ok(moved.some(([label, value]) => /^Cash to Petty Cash · DEP-/.test(label) && value === '20.00'), 'the move is listed');
   assert.ok(moved.some(([label, value]) => /^Cash to Petty Cash · DEP-/.test(label) && value === '15.00'), 'the corrected move is listed');
   assert.ok(!moved.some(([label]) => /void/i.test(label)), 'the wrong move and its void cancel out and are not listed');

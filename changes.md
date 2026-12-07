@@ -1634,6 +1634,16 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check` OK; `npm test` 430 pass (2 new: a voided installment is not paid again, and it fails without fix 1; a blocked installment shows on the ledger checks and clears); `npm run test:e2e` 67 pass (ledger checks now 14).
 
+### DSR: supplier payments and expenses apart, and a Paid out list with names
+
+**Why:** The owner asked "daily sale report me kesay show hoga compliance expense and asset ?", then "Supplier payment me jis ko payment keray uska name anna chaiye na right ?", and said "han bana do" to the mockup.
+
+**What:**
+- In the Payments box, "Supplier payments" now holds only payments of booking, visa and visa-deposit bills and Pay supplier transfers. Payments of every other bill (quick expense, compliance, bank debits, equipment and its installments) are a new **Expenses** line. The total out is unchanged.
+- A new **Paid out** list after "Received for older invoices": date, who was paid, Supplier or Expense, what for (Ticket, Visa, Visa deposit, the expense account, or "Pay supplier · N bills") with the bill link and reference, and the amount in Cash, Bank or Petty cash. Bank charges keep their own line and are not in the list. It uses the same ledger lines as the box, so a payment and its void in the same period are left out of both.
+
+**Checked:** `npm run check` OK; `npm test` 431 pass (new: an expense paid in cash and a ticket bill paid by Pay supplier land on Expenses and Supplier payments, and Paid out names both); `npm run test:e2e` 67 pass (the DSR test now also checks Paid out = Supplier payments + Expenses).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

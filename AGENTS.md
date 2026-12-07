@@ -141,6 +141,7 @@ Demo server for looking at screens (scratch data only):
 - In 1.0.39: "Ledger" look: black and white app, green money in, red money due, light grey side menu, system font, 8px corners, no shadows. Document colours (Settings → Documents) unchanged. The Netfare logo and icons are black and grey too (the landing page in `website/` and the og image still have the old colours). The desktop window and setup screen use the Ledger colours; the DSR lights up its own Home menu item. Dashboard: monthly bars with this month's revenue, expenses and profit under them; grey customer avatars. The chart and profit are sent only to users with Reports rights (and the admin); the dashboard data has no margins or job costs, and each Recent list only goes to users who may open that area.
 - In 1.0.40: the side menu folds into an icon rail with its own button (Ctrl/⌘ + \); inner pages have "‹ Back" and the path ("Sales / Invoices") above the title (`updatePath` in app.js).
 - In 1.0.40: the open page's tile in the side menu and in Settings slides to the new item, leading edge first (`slideTile` in ui.js, the owner's reel of 10 Nov).
+- Not released yet (after 1.0.40): DSR splits "Supplier payments" (booking, visa and deposit bills, Pay supplier) from **Expenses** (every other bill), and a **Paid out** list names who got each payment (`paid_out` in dsr-sections.js, `EXPENSE_BILL`).
 - Not released yet (after 1.0.40): **Fixed assets** (Accounting → Fixed assets): equipment on 1500 with a life is depreciated at each month end by itself (Dr 6800 / Cr 1590, `services/fixed-assets.js`, run by `services/auto-posting.js` at start and every 6 hours), with who has it, serial, change life and Sold or broken. New bill → **Pay in installments** records each part on its date (`services/bill-plans.js`). A bill with an asset or plan is voided, never corrected. Ledger checks has a 14th line, "Auto installments", for parts that could not be recorded.
 - Not released yet (after 1.0.40): Reports → **Month statement**: a summary page, then Profit or loss, Financial position, Who owes us and the DSR for the same period, each on its own printed page (`views/reports/month-statement.js`, existing endpoints only).
 - In 1.0.40: in the folded menu, Search is a plain icon and New a small black circle, with a line under them.
@@ -162,7 +163,7 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
-- Release the Month statement and Fixed assets (on `main` after 1.0.40, not released yet).
+- Release the Month statement, Fixed assets and the DSR Paid out list (on `main` after 1.0.40, not released yet).
 - Enter the Tamara phone again in the app: void BPMT-2026-0233 and BILL-2026-0124, then a bill from supplier Tamara on 1500 with Life 3 years, With and IMEI, and Pay in installments (6 parts, auto, card from 1010).
 - Decide whether the card fee of 307.26 in account 6700 is right.
 - The bank account showed a closing of −228.44 on 25 Nov: a bank receipt may be missing from earlier days.

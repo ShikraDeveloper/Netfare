@@ -245,6 +245,29 @@ function collectionList(rows) {
     </table>`;
 }
 
+// Each payment to a supplier or for an expense, with who got it. Adds up to
+// the Supplier payments and Expenses lines of the Payments box.
+function paidOutList(rows) {
+  if (!rows.length) return '';
+  const modes = ['cash', 'bank', 'petty'].filter((mode) => rows.some((row) => row.mode === mode));
+  const label = { cash: 'Cash', bank: 'Bank', petty: 'Petty cash' };
+  const byMode = (mode) => sumOf(rows.filter((r) => r.mode === mode), (r) => r.amount_cents);
+  return `
+    ${title('Paid out')}
+    <table class="dsr-table" data-dsr-table="paid-out"><caption class="sr-only">Payments to suppliers and for expenses</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Paid to</th><th scope="col">Kind</th><th scope="col">For</th>${modes.map((mode) => `<th scope="col" class="num dsr-mode">${label[mode]}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((row) => `
+        <tr>
+          <td class="dsr-when">${esc(fmtDate(row.date, { short: true }))}</td>
+          <td>${esc(row.paid_to || '—')}</td>
+          <td>${row.kind === 'expense' ? 'Expense' : 'Supplier'}</td>
+          <td>${esc(row.what || '')}<div class="dsr-sub">${row.bill_id ? `<a href="#/bills/${row.bill_id}">${esc(short(row.bill_number))}</a>` : esc(short(row.number))}${row.reference ? ` · ${esc(row.reference)}` : ''}</div></td>
+          ${modes.map((mode) => `<td class="num">${cell(row.mode === mode ? row.amount_cents : 0)}</td>`).join('')}
+        </tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="4">Total · ${rows.length}</td>${modes.map((mode) => `<td class="num">${money(byMode(mode))}</td>`).join('')}</tr></tfoot>
+    </table>`;
+}
+
 const boxRow = (label, cents, className = '') => `<div class="dsr-box-row ${className}"><span>${esc(label)}</span><span class="num">${money(cents)}</span></div>`;
 const box = (heading, rows, attr = '') => `<div class="dsr-box" ${attr}><div class="dsr-box-head">${esc(heading)}</div>${rows}</div>`;
 
@@ -396,6 +419,7 @@ export function dailySales(data) {
       ${cancellationList(s.cancellations, s.refunds, s.deposit_kept || [])}
       ${voidList(s.voids || [])}
       ${collectionList(s.collections)}
+      ${paidOutList(s.paid_out || [])}
       ${closingBoxes(data)}
     </div>`;
 }
