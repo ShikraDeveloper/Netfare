@@ -1671,6 +1671,18 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** check OK, 433 unit (new: settlement in full with its fee, 6700 bill as a bank charge, void on a later day), 67 e2e.
 
+### DSR bank fees audit fixes
+
+**Why:** the owner ran /ponytail-audit on the DSR payment link fees change and said "Fix all".
+
+**What:**
+1. A Pay supplier transfer for bank fee bills only (6700) is now a Bank charge too, and is left out of Paid out, like a single bank fee bill.
+2. A settlement's fee is found from the settlement's own entry (or its void), the lines that are not the bank and not 1030, instead of by matching the line's text, so a change of wording later cannot drop it.
+
+On the real books November is unchanged: Payment link fees 607.41, Bank charges 133.65, Expenses 74.00, bank closing 6,206.55.
+
+**Checked:** check OK, 433 unit (the DSR test now pays two fee bills with Pay supplier), 67 e2e.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

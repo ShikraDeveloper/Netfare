@@ -408,16 +408,24 @@ test('a payment link settlement counts in full in the bank with its fee as a pay
     vendor_id: vendorId, bill_date: day, items: [{ description: 'Monthly fee', unit_price_cents: 9_900, account_id: account('6700').id }],
   });
   billService.recordBillPayment(db, bankFee.id, { amount_cents: 9_900, payment_date: day, payment_account_id: account('1010').id, method: 'Bank transfer' });
+  // Two monthly fee bills paid together with Pay supplier are bank charges too.
+  const fees = [1_000, 2_000].map((amount) => billService.createBill(db, {
+    vendor_id: vendorId, bill_date: day, items: [{ description: 'Fee', unit_price_cents: amount, account_id: account('6700').id }],
+  }));
+  require('../server/services/supplier-payments').paySupplier(db, {
+    vendor_id: vendorId, payment_date: day, amount_cents: 3_000, payment_account_id: account('1010').id, method: 'Bank transfer',
+    allocations: fees.map((bill) => ({ bill_id: bill.id, amount_cents: bill.total_cents })),
+  });
 
   const sections = dailySales(db, day, day).sections;
   const row = (label) => sections.cash_out.find((r) => r.label === label) || sections.cash_in.find((r) => r.label === label);
   assert.equal(row('Card & payment link settlements').bank_in_cents, 10_000, 'in full');
   assert.equal(row('Payment link fees').bank_out_cents, 300);
-  assert.equal(row('Bank charges').bank_out_cents, 9_900, 'the 6700 bill');
+  assert.equal(row('Bank charges').bank_out_cents, 12_900, 'the 6700 bill and the Pay supplier for two');
   assert.equal(row('Expenses'), undefined);
   assert.equal(sections.paid_out.length, 0, 'a bank fee is no one\'s payment');
   const bank = sections.summary.position.bank;
-  assert.equal(bank.closing_cents, bank.opening_cents + 9_700 - 9_900, 'closing unchanged');
+  assert.equal(bank.closing_cents, bank.opening_cents + 9_700 - 12_900, 'closing unchanged');
 
   // Voided on a later day: the void takes out the full amount and gives the fee back.
   cards.voidSettlement(db, settlement.id);

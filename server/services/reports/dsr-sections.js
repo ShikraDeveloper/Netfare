@@ -67,6 +67,11 @@ const BANK_FEE_BILL = `${EXPENSE_BILL} AND NOT EXISTS (SELECT 1 FROM bill_items 
 const EXPENSE_SPAY = (id) => `NOT EXISTS (SELECT 1 FROM bill_payments x JOIN bills b ON b.id = x.bill_id
   WHERE x.supplier_payment_id = ${id} AND NOT (${EXPENSE_BILL}))`;
 
+// A Pay supplier transfer for bank fee bills only is a bank charge too.
+const BANK_FEE_SPAY = (id) => `EXISTS (SELECT 1 FROM bill_payments x WHERE x.supplier_payment_id = ${id})
+  AND NOT EXISTS (SELECT 1 FROM bill_payments x JOIN bills b ON b.id = x.bill_id
+    WHERE x.supplier_payment_id = ${id} AND NOT (${BANK_FEE_BILL}))`;
+
 function flowLabel(type) {
   return FLOW_LABELS[type] || type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
@@ -338,6 +343,7 @@ function dsrSections(db, start, end, items) {
                 WHEN e.source_type = 'bill_payment' AND EXISTS (
                   SELECT 1 FROM bill_payments bp JOIN bills b ON b.id = bp.bill_id WHERE bp.id = e.source_id AND ${EXPENSE_BILL}
                 ) THEN 'expense_payment'
+                WHEN e.source_type = 'supplier_payment' AND ${BANK_FEE_SPAY('e.source_id')} THEN 'bank_charges'
                 -- Pay supplier (one transfer for several bills): an expense only when all its bills are.
                 WHEN e.source_type = 'supplier_payment' AND ${EXPENSE_SPAY('e.source_id')} THEN 'expense_payment'
                 WHEN e.source_type = 'supplier_payment' THEN 'bill_payment'
@@ -358,9 +364,10 @@ function dsrSections(db, start, end, items) {
   const linkFees = db.prepare(`
     SELECT bank.code, e.source_type, SUM(l.debit_cents - l.credit_cents) AS fee_cents
     FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
-    JOIN card_settlements cs ON l.description = 'Card / payment link fees · ' || cs.number
+    JOIN card_settlements cs ON e.id IN (cs.journal_entry_id, cs.void_entry_id)
     JOIN accounts bank ON bank.id = cs.bank_account_id
-    WHERE e.entry_date >= ? AND e.entry_date <= ?
+    WHERE l.account_id <> cs.bank_account_id AND l.account_id <> (SELECT id FROM accounts WHERE code = '1030')
+      AND e.entry_date >= ? AND e.entry_date <= ?
       AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reversal_of_id = e.id AND r.entry_date >= ? AND r.entry_date <= ?)
       AND NOT EXISTS (SELECT 1 FROM journal_entries o WHERE o.id = e.reversal_of_id AND o.entry_date >= ? AND o.entry_date <= ?)
     GROUP BY 1, 2
@@ -437,6 +444,7 @@ function dsrSections(db, start, end, items) {
     LEFT JOIN vendors sv ON sv.id = sp.vendor_id
     WHERE e.source_type IN ('bill_payment', 'supplier_payment') AND a.code IN (${marks})
       AND l.description NOT LIKE 'Bank charges ·%' AND NOT (b.id IS NOT NULL AND ${BANK_FEE_BILL})
+      AND NOT (sp.id IS NOT NULL AND ${BANK_FEE_SPAY('sp.id')})
       AND e.entry_date >= ? AND e.entry_date <= ?
       AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reversal_of_id = e.id AND r.entry_date >= ? AND r.entry_date <= ?)
     GROUP BY e.id, a.code HAVING SUM(l.credit_cents - l.debit_cents) <> 0
