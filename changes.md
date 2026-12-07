@@ -1655,6 +1655,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check` OK; `npm test` 432 pass (new: Pay supplier for two expense bills is an expense, and a two-account bill says "+ 1 more"); `npm run test:e2e` 67 pass.
 
+### Release 1.0.41 — 6ebe084, tag v1.0.41
+
+**Why:** the owner said "Push aur release".
+
+**What:** Reports → Month statement; Fixed assets with monthly depreciation and Pay in installments on a new bill, with the 14th ledger check; the DSR's Expenses apart from Supplier payments and the Paid out list; and their audit fixes. The Mac build waited twice for a GitHub Mac machine and passed on the third run. Release 1.0.36 deleted so 5 remain; all tags kept.
+
+**Checked:** clean copy: check OK, 432 unit, 67 e2e. Release run: 4 assets, `latest.json` 1.0.41, "Smoke test passed" for both builds, `releases/latest` is v1.0.41.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
