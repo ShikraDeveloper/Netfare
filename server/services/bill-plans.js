@@ -77,7 +77,8 @@ function runInstallments(db, today = todayISO()) {
         const upTo = db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS total FROM bill_installments WHERE bill_id = ? AND seq <= ?')
           .get(part.bill_id, part.seq).total;
         const settled = bill.amount_paid_cents + bill.credit_applied_cents;
-        const amount = Math.min(upTo - settled, bill.total_cents - settled);
+        // Never more than this part: a part whose payment was voided is not paid again here.
+        const amount = Math.min(part.amount_cents, upTo - settled, bill.total_cents - settled);
         const count = db.prepare('SELECT COUNT(*) AS c FROM bill_installments WHERE bill_id = ?').get(part.bill_id).c;
         if (amount > 0) {
           bills.recordBillPayment(db, part.bill_id, {

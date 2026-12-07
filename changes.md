@@ -1621,6 +1621,19 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** On the demo server, 67 API checks (validation, auto installments, a voided installment not paid again, change life, sale with gain, write-off, bill void, correct refused, draft and finalize, rights for Sales-only and Reports-only users, reports and the Reconcile page clean) and 34 browser checks (form, bill page, asset page, all three asset actions, 12 pages with no console errors, dark mode, phone width) all pass. `npm run check` OK, `npm test` 428 pass, `npm run test:e2e` 67 pass.
 
+### Fixed assets: audit fixes
+
+**Why:** The owner ran /ponytail-audit on the fixed assets work and said "Fix all".
+
+**What:**
+1. An auto installment pays at most its own amount. Before, after a voided installment, the next one paid both.
+2. An asset's life must be longer than the months already posted (an equal life left the book value stuck), and a fully depreciated asset's life no longer changes (it added months of 0.00). Editing other fields of such an asset still works, because the check runs only when the life changes.
+3. A 14th ledger check, "Auto installments": installments whose date came but that could not be recorded (books closed and the like), shown on the Dashboard and the Reconcile page until recorded.
+4. Removed `POST /api/fixed-assets/run` (nothing used it; saving a bill, finalizing and the 6-hour timer post).
+5. Removed two unused exports from fixed-assets.js.
+
+**Checked:** `npm run check` OK; `npm test` 430 pass (2 new: a voided installment is not paid again, and it fails without fix 1; a blocked installment shows on the ledger checks and clears); `npm run test:e2e` 67 pass (ledger checks now 14).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

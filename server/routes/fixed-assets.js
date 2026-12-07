@@ -8,11 +8,6 @@ router.get('/', (req, res) => {
   res.json(service.listAssets(db, req.query));
 });
 
-// Posts what is due now (also done on start and every few hours).
-router.post('/run', (req, res) => {
-  res.json(require('../services/auto-posting').runAutoPosting(db));
-});
-
 router.get('/:id', (req, res) => {
   res.json(service.getAsset(db, Number(req.params.id)));
 });

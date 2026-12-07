@@ -166,6 +166,7 @@ function controlChecks(db, summary) {
     }),
     ...depositChecks(db),
     cardClearingCheck(db),
+    installmentsCheck(db),
     // A set off goes in and out of 1050 in one go: anything left is a half-undone set off.
     controlCheck({
       key: 'set_off_clearing', code: '1050', name: 'Set-off Clearing',
@@ -173,6 +174,25 @@ function controlChecks(db, summary) {
       label: 'Nothing waits in a set off', href: '#/journal',
     }),
   ];
+}
+
+// Auto installments whose date came but that could not be recorded (books
+// closed, bank refused): the supplier has the money, the books do not.
+function installmentsCheck(db) {
+  const { planFor } = require('./bill-plans');
+  const bills = db.prepare(`
+    SELECT DISTINCT b.* FROM bills b JOIN bill_installments i ON i.bill_id = b.id
+    WHERE i.auto = 1 AND i.auto_done = 0 AND i.last_error <> '' AND b.status = 'received'
+  `).all();
+  let missing = 0;
+  for (const bill of bills) {
+    missing += planFor(db, bill).filter((part) => part.last_error && !part.auto_done).reduce((sum, part) => sum + part.amount_cents - part.paid_cents, 0);
+  }
+  return controlCheck({
+    key: 'installments', code: '', name: 'Auto installments',
+    ledger: 0, documents: missing,
+    label: 'Installments due but not recorded', href: bills.length ? `#/bills/${bills[0].id}` : '#/bills',
+  });
 }
 
 // Card and payment link money waiting for the gateway to pay it out.

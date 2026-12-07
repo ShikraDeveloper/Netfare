@@ -177,10 +177,13 @@ function updateAsset(db, id, payload = {}) {
     if (payload.name !== undefined) values.name = str(payload.name, 'Name', { max: 300 });
     if (payload.holder !== undefined) values.holder = optionalStr(payload.holder, 'With', 120);
     if (payload.serial !== undefined) values.serial = optionalStr(payload.serial, 'Serial / IMEI', 120);
-    if (payload.life_months !== undefined) {
-      values.life_months = Math.round(num(payload.life_months, 'Life (months)', { min: 1, max: 600 }));
-      const done = postedOf(db, asset.id).count;
-      if (values.life_months < done) throw bad(`${done} months are already depreciated; the life cannot be shorter`);
+    if (payload.life_months !== undefined) values.life_months = Math.round(num(payload.life_months, 'Life (months)', { min: 1, max: 600 }));
+    // The form always sends the life; check it only when it changes.
+    if (values.life_months !== asset.life_months) {
+      const done = postedOf(db, asset.id);
+      if (done.total >= asset.cost_cents) throw bad('This asset is fully depreciated; its life cannot change');
+      // What is left needs at least one month to post in.
+      if (values.life_months <= done.count) throw bad(`${done.count} months are already depreciated; the life must be longer`);
     }
     for (const [field, label] of [['name', 'Name'], ['holder', 'With'], ['serial', 'Serial'], ['life_months', 'Life (months)']]) {
       if (values[field] !== asset[field]) changes.push(`${label}: ${asset[field] || '—'} → ${values[field] || '—'}`);
@@ -274,6 +277,4 @@ module.exports = {
   disposeAsset,
   voidForBill,
   billHasAssets,
-  monthEnd,
-  addMonths,
 };

@@ -64,6 +64,8 @@ test('an equipment line with a life becomes a fixed asset that ends at exactly z
   assert.equal(done.months_posted, 36);
   assert.equal(done.book_value_cents, 0);
   assert.equal(done.status_display, 'fully_depreciated');
+  assert.throws(() => assets.updateAsset(db, asset.id, { life_months: 48 }), /fully depreciated/, 'no zero months added');
+  assert.equal(assets.updateAsset(db, asset.id, { serial: 'NEW', life_months: 36 }).serial, 'NEW', 'other fields still change');
   assert.equal(reconciliation.reconciliationSummary(db).all_matched, true);
   bills.voidBill(db, bill.id, { reason: 'test cleanup' });
 });
@@ -72,7 +74,8 @@ test('changing the life spreads what is left; it cannot go below the months post
   const bill = phone();
   const id = bill.assets[0].id;
   assets.runDepreciation(db, '2026-03-31');
-  assert.throws(() => assets.updateAsset(db, id, { life_months: 1 }), /cannot be shorter/);
+  assert.throws(() => assets.updateAsset(db, id, { life_months: 1 }), /must be longer/);
+  assert.throws(() => assets.updateAsset(db, id, { life_months: 2 }), /must be longer/, 'equal to the months posted would leave value stuck');
   const changed = assets.updateAsset(db, id, { life_months: 12, holder: 'Sara' });
   assert.equal(changed.upcoming.length, 10);
   assert.equal(changed.upcoming.at(-1).book_value_cents, 0);
@@ -150,4 +153,30 @@ test('a payment plan must add up to the bill and pays itself on each date, once'
   assert.equal(fresh.amount_paid_cents, 118_249);
   assert.ok(fresh.plan.every((part) => part.state === 'paid'));
   assert.equal(reconciliation.reconciliationSummary(db).all_matched, true);
+});
+
+test('a voided installment is not paid again with a later one', () => {
+  const bill = phone({ plan: { installments: sixParts(), auto: true, payment_account_id: account('1010').id, method: 'Bank debit' } });
+  plans.runInstallments(db, '2026-03-10');
+  const second = bills.getBill(db, bill.id).payments.find((p) => /installment 2 of 6/.test(p.reference));
+  bills.deleteBillPayment(db, second.id, { reason: 'charged twice by mistake' });
+  plans.runInstallments(db, '2026-04-10');
+  const fresh = bills.getBill(db, bill.id);
+  const third = fresh.payments.find((p) => /installment 3 of 6/.test(p.reference));
+  assert.equal(third.amount_cents, 19_708, 'only part 3, not parts 2 and 3');
+  bills.voidBill(db, bill.id, { reason: 'test cleanup' });
+});
+
+test('an installment that cannot be recorded shows on the ledger checks', () => {
+  const bill = phone({ plan: { installments: sixParts(), auto: true, payment_account_id: account('1010').id, method: 'Bank debit' } });
+  db.prepare("UPDATE settings SET books_closed_through = '2026-02-28' WHERE id = 1").run();
+  const run = plans.runInstallments(db, '2026-02-20');
+  assert.equal(run.errors.length, 1);
+  const check = () => reconciliation.reconciliationSummary(db).checks.find((row) => row.key === 'installments');
+  assert.equal(check().matched, false);
+  assert.equal(check().documents_cents, 19_708);
+  db.prepare("UPDATE settings SET books_closed_through = '' WHERE id = 1").run();
+  plans.runInstallments(db, '2026-02-20');
+  assert.equal(check().matched, true, 'clears once it is recorded');
+  bills.voidBill(db, bill.id, { reason: 'test cleanup' });
 });

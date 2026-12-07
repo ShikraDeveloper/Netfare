@@ -1018,7 +1018,7 @@ test('an unapplied customer credit can be refunded in cash from the credit note'
 
 test('dashboard ledger checks, settlement attachments and the audit chain page', async () => {
   const reconciliation = await getJson(baseUrl, '/api/reports/reconciliation');
-  assert.equal(reconciliation.checks.length, 13);
+  assert.equal(reconciliation.checks.length, 14);
 
   await openRoute('/dashboard');
   const card = page.locator('[data-ledger-checks]');
@@ -1029,10 +1029,10 @@ test('dashboard ledger checks, settlement attachments and the audit chain page',
   assert.equal(Math.round(Number((await walletCard.innerText()).replace(/[^0-9.-]/g, '')) * 100), wallets);
   assert.equal(await card.getAttribute('open'), reconciliation.all_matched ? null : '', 'folded when everything matches');
   if (reconciliation.all_matched) await card.locator('summary').click();
-  assert.equal(await card.locator('tbody tr').count(), 13);
+  assert.equal(await card.locator('tbody tr').count(), 14);
   assert.match(await card.locator('caption').innerText(), /Ledger checks/);
   const state = await card.locator('[data-ledger-state]').innerText();
-  assert.match(state, reconciliation.all_matched ? /^\s*13\s*$/ : /to fix/);
+  assert.match(state, reconciliation.all_matched ? /^\s*14\s*$/ : /to fix/);
 
   const cancellations = await getJson(baseUrl, '/api/cancellations');
   assert.ok(cancellations[0], 'Earlier tests and demo data include a cancellation');
