@@ -56,6 +56,11 @@ const FLOW_LABELS = {
 const EXPENSE_BILL = `b.booking_id IS NULL AND b.visa_id IS NULL
   AND NOT EXISTS (SELECT 1 FROM visa_deposit_events de WHERE de.bill_id = b.id)`;
 
+// A Pay supplier transfer whose bills are all expense bills is an expense too.
+// `id` is the supplier payment's id.
+const EXPENSE_SPAY = (id) => `NOT EXISTS (SELECT 1 FROM bill_payments x JOIN bills b ON b.id = x.bill_id
+  WHERE x.supplier_payment_id = ${id} AND NOT (${EXPENSE_BILL}))`;
+
 function flowLabel(type) {
   return FLOW_LABELS[type] || type.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
@@ -324,7 +329,8 @@ function dsrSections(db, start, end, items) {
                 WHEN e.source_type = 'bill_payment' AND EXISTS (
                   SELECT 1 FROM bill_payments bp JOIN bills b ON b.id = bp.bill_id WHERE bp.id = e.source_id AND ${EXPENSE_BILL}
                 ) THEN 'expense_payment'
-                -- Pay supplier (one transfer for several bills) is a supplier payment too.
+                -- Pay supplier (one transfer for several bills): an expense only when all its bills are.
+                WHEN e.source_type = 'supplier_payment' AND ${EXPENSE_SPAY('e.source_id')} THEN 'expense_payment'
                 WHEN e.source_type = 'supplier_payment' THEN 'bill_payment'
                 ELSE e.source_type END AS source_type,
            CASE WHEN e.source_type = 'portal_topup' AND l.description NOT LIKE 'Bank charges ·%'
@@ -386,11 +392,14 @@ function dsrSections(db, start, end, items) {
     SELECT e.entry_date AS date, e.source_type, a.code, SUM(l.credit_cents - l.debit_cents) AS amount_cents,
            COALESCE(bp.number, sp.number) AS number, b.id AS bill_id, b.number AS bill_number,
            COALESCE(bv.name, sv.name) AS paid_to,
-           CASE WHEN b.id IS NOT NULL AND ${EXPENSE_BILL} THEN 'expense' ELSE 'supplier' END AS kind,
+           CASE WHEN b.id IS NOT NULL AND ${EXPENSE_BILL} THEN 'expense'
+                WHEN sp.id IS NOT NULL AND ${EXPENSE_SPAY('sp.id')} THEN 'expense' ELSE 'supplier' END AS kind,
            CASE WHEN b.booking_id IS NOT NULL THEN 'Ticket' WHEN b.visa_id IS NOT NULL THEN 'Visa'
                 WHEN NOT (${EXPENSE_BILL}) THEN 'Visa deposit'
                 ELSE (SELECT ac.code || ' ' || ac.name FROM bill_items bi JOIN accounts ac ON ac.id = bi.account_id
-                      WHERE bi.bill_id = b.id ORDER BY bi.amount_cents DESC LIMIT 1) END AS what,
+                      WHERE bi.bill_id = b.id ORDER BY bi.amount_cents DESC LIMIT 1)
+                  || COALESCE((SELECT ' + ' || (COUNT(DISTINCT bi.account_id) - 1) || ' more' FROM bill_items bi
+                      WHERE bi.bill_id = b.id HAVING COUNT(DISTINCT bi.account_id) > 1), '') END AS what,
            (SELECT COUNT(*) FROM bill_payments x WHERE x.supplier_payment_id = sp.id) AS bills,
            COALESCE(bp.reference, sp.reference) AS reference
     FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.id = l.account_id

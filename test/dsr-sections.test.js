@@ -358,3 +358,34 @@ test('payments out are split into supplier payments and expenses, and Paid out n
   assert.match(sections.paid_out[0].what, /6500/);
   assert.match(sections.paid_out[1].what, /Pay supplier · 1 bill$/);
 });
+
+test('Pay supplier for expense bills only is an expense; a bill with two accounts says so', () => {
+  const day = '2026-11-13';
+  const isp = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Office Internet')").run().lastInsertRowid);
+  const bills = [3_000, 2_000].map((amount) => billService.createBill(db, {
+    vendor_id: isp, bill_date: day,
+    items: [
+      { description: 'Line', unit_price_cents: amount, account_id: account('6500').id },
+      { description: 'Router rent', unit_price_cents: 500, account_id: account('6600').id },
+    ],
+  }));
+  require('../server/services/supplier-payments').paySupplier(db, {
+    vendor_id: isp, payment_date: day, amount_cents: 6_000, payment_account_id: account('1010').id, method: 'Bank transfer',
+    allocations: bills.map((bill) => ({ bill_id: bill.id, amount_cents: bill.total_cents })),
+  });
+  billService.recordBillPayment(db, billService.createBill(db, {
+    vendor_id: isp, bill_date: day,
+    items: [
+      { description: 'Line', unit_price_cents: 1_000, account_id: account('6500').id },
+      { description: 'Cable', unit_price_cents: 200, account_id: account('6600').id },
+    ],
+  }).id, { amount_cents: 1_200, payment_date: day, payment_account_id: account('1000').id, method: 'Cash' });
+
+  const sections = dailySales(db, day, day).sections;
+  assert.equal(sections.cash_out.find((row) => row.label === 'Expenses').bank_out_cents, 6_000, 'the transfer is an expense');
+  assert.equal(sections.cash_out.find((row) => row.label === 'Supplier payments'), undefined);
+  assert.deepEqual(sections.paid_out.map((row) => [row.kind, row.what]), [
+    ['expense', 'Pay supplier · 2 bills'],
+    ['expense', '6500 Software & Subscriptions + 1 more'],
+  ]);
+});

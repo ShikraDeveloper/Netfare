@@ -1644,6 +1644,17 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check` OK; `npm test` 431 pass (new: an expense paid in cash and a ticket bill paid by Pay supplier land on Expenses and Supplier payments, and Paid out names both); `npm run test:e2e` 67 pass (the DSR test now also checks Paid out = Supplier payments + Expenses).
 
+### DSR Paid out: audit fixes
+
+**Why:** The owner ran /ponytail-audit on the DSR change and said "Fix all".
+
+**What:**
+1. A Pay supplier transfer whose bills are all expense bills (no booking, visa or deposit bill) is now an expense: on the Expenses line and "Expense" in Paid out. A transfer with any job bill stays a supplier payment.
+2. The DSR browser test now makes its own cash expense, so the Paid out check can no longer pass on an empty list. It checks the row's name, kind, account and amount. (Before, that test had no payment, and Paid out was not on its page at all.)
+3. An expense bill with more than one account reads "6500 Software & Subscriptions + 1 more" in Paid out.
+
+**Checked:** `npm run check` OK; `npm test` 432 pass (new: Pay supplier for two expense bills is an expense, and a two-account bill says "+ 1 more"); `npm run test:e2e` 67 pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

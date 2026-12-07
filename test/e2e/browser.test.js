@@ -1628,16 +1628,18 @@ test('the DSR shows sales by type with how each was settled, money out and a cas
   const walletVendor = await postJson(baseUrl, '/api/vendors', { name: 'E2E DSR Wallet' });
   const wallet = await postJson(baseUrl, '/api/portals', { name: 'E2E DSR Wallet', portal_type: 'visa_agent', settlement: 'prepaid', vendor_id: walletVendor.id });
   await postJson(baseUrl, `/api/portals/${wallet.id}/topups`, { topup_date: today, amount_cents: 10_000, deposit_account_id: code('1010'), method: 'Bank transfer' });
+  // An expense paid in cash today: a named row in Paid out.
+  await postJson(baseUrl, '/api/bills/quick-expense', { description: 'E2E DSR tea', amount_cents: 1_200, expense_date: today, account_id: code('6500'), payment_account_id: code('1000'), method: 'Cash' });
 
   await openRoute('/reports/daily-sales');
   await page.locator('[data-action="daily-today"]').click();
   await page.locator('[data-dsr-table="services"]').waitFor();
   // A counter's DSR: the ticket and visa lists always, then the closing boxes.
-  for (const table of ['tickets', 'visas', 'services', 'collections']) {
+  for (const table of ['tickets', 'visas', 'services', 'collections', 'paid-out']) {
     assert.equal(await page.locator(`[data-dsr-table="${table}"]`).count(), 1, `list ${table}`);
   }
   // Cancellations & Refunds and Voided invoices show only when other tests made some today.
-  assert.deepEqual((await page.locator('.dsr-title').allTextContents()).filter((text) => !['Cancellations & Refunds', 'Voided invoices'].includes(text)), ['Ticket Sales List', 'Visa Sales List', 'Service Sales List', 'Received for older invoices']);
+  assert.deepEqual((await page.locator('.dsr-title').allTextContents()).filter((text) => !['Cancellations & Refunds', 'Voided invoices'].includes(text)), ['Ticket Sales List', 'Visa Sales List', 'Service Sales List', 'Received for older invoices', 'Paid out']);
   const row = page.locator('[data-dsr-table="services"] tr', { has: page.locator(`a[href="#/invoices/${service.id}"]`) });
   const cells = (await row.locator('td').allInnerTexts()).map((text) => text.trim());
   assert.deepEqual(cells.slice(3, 8), ['300.00', '100.00', '', '', '200.00'], 'total, then cash, card, bank and credit (still due)');
@@ -1682,6 +1684,8 @@ test('the DSR shows sales by type with how each was settled, money out and a cas
   const paidOutTotal = (await paidOutTable.allTextContents()).reduce((sum, value) => sum + toCents(value), 0);
   const twoLines = paid.filter(([label]) => label === 'Supplier payments' || label === 'Expenses').reduce((sum, [, value]) => sum + Math.abs(toCents(value)), 0);
   assert.equal(paidOutTotal, twoLines, 'Paid out = Supplier payments + Expenses');
+  const teaRow = page.locator('[data-dsr-table="paid-out"] tbody tr', { hasText: 'Sundry (cash expenses)' }).last();
+  assert.match(await teaRow.innerText(), /Expense[\s\S]*6500[\s\S]*12\.00/, 'the expense is named, with its account and amount');
   assert.ok(moved.some(([label, value]) => /^Cash to Petty Cash · DEP-/.test(label) && value === '20.00'), 'the move is listed');
   assert.ok(moved.some(([label, value]) => /^Cash to Petty Cash · DEP-/.test(label) && value === '15.00'), 'the corrected move is listed');
   assert.ok(!moved.some(([label]) => /void/i.test(label)), 'the wrong move and its void cancel out and are not listed');
