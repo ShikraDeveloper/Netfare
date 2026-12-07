@@ -90,6 +90,7 @@ test('a sale above book value is a gain; a broken one writes the rest off', () =
   });
   const posted = soldAsset.depreciated_cents;
   assert.equal(soldAsset.status, 'disposed');
+  assert.equal(soldAsset.book_value_cents, 0, 'off the books');
   assert.equal(balance('4200') - gainBefore, -(115_000 - (118_249 - posted)), 'gain is a credit to 4200');
   assert.deepEqual(assets.runDepreciation(db, '2027-01-01').posted.filter((row) => row.id === soldAsset.id), [], 'no more depreciation');
 
@@ -124,6 +125,7 @@ const sixParts = (start = '2026-02-10') => Array.from({ length: 6 }, (_, index) 
 test('a payment plan must add up to the bill and pays itself on each date, once', () => {
   assert.throws(() => phone({ plan: { installments: sixParts().slice(0, 5) } }), /add up to/);
   assert.throws(() => phone({ plan: { installments: sixParts(), auto: true } }), /cash or bank account/);
+  assert.throws(() => phone({ status: 'draft', plan: { installments: sixParts() } }), /not a draft/);
   const bill = phone({ plan: { installments: sixParts(), auto: true, payment_account_id: account('1010').id, method: 'Credit card', reference: 'Tamara order 77' } });
   assert.equal(bill.plan.length, 6);
   assert.ok(bill.plan.every((part) => part.state === 'waiting'));

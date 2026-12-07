@@ -52,7 +52,11 @@ router.delete('/:id', (req, res) => {
 });
 
 router.post('/:id/finalize', (req, res) => {
-  res.json(service.finalizeBill(db, Number(req.params.id)));
+  const bill = service.finalizeBill(db, Number(req.params.id));
+  if (!bill.assets.length) return res.json(bill);
+  // Its equipment may have months already ended: post them now.
+  require('../services/auto-posting').runAutoPosting(db);
+  res.json(service.getBill(db, bill.id));
 });
 
 // Admin only (permissions.js): reverse and re-post with corrected lines.

@@ -389,7 +389,7 @@ function planBoxHtml(billDate) {
         <div class="form-grid">
           <div class="field"><label for="plan-count">Installments</label><input class="input" id="plan-count" type="number" min="2" max="120" value="6"></div>
           <div class="field"><label for="plan-first">First on</label><input class="input" id="plan-first" type="date" value="${esc(billDate)}"></div>
-          <div class="field"><label for="plan-account">Paid from</label><select class="input" id="plan-account">${optionsHtml(accounts, { selected: bank?.id, labelKey: (account) => `${account.code} · ${account.name}` })}</select></div>
+          <div class="field"><label for="plan-account">Paid from</label><select class="input" id="plan-account">${optionsHtml(accounts, { selected: bank?.id, placeholder: '', labelKey: (account) => `${account.code} · ${account.name}` })}</select></div>
           <div class="field"><label for="plan-method">Method</label><select class="input" id="plan-method">${methodOptionsHtml(PLAN_METHODS, 'Credit card')}</select></div>
           <div class="field full"><label for="plan-reference">Reference</label><input class="input" id="plan-reference" maxlength="200" autocomplete="off"></div>
           <div class="field full"><label class="checkbox-row"><input type="checkbox" id="plan-auto" checked><span>Record each payment on its date (every month)</span></label></div>
@@ -443,7 +443,12 @@ function bindPlan(overlay) {
   rowsBody.addEventListener('input', showSum);
 
   return {
-    setTotal(cents) { total = cents; if (on.checked) build(); },
+    // Only a new total rebuilds the rows; typing a description keeps edited parts.
+    setTotal(cents) {
+      if (cents === total) return;
+      total = cents;
+      if (on.checked) build();
+    },
     value() {
       if (!on.checked) return null;
       return {

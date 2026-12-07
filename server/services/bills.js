@@ -291,6 +291,8 @@ function createBill(db, payload, { allowAccountIds = [] } = {}) {
     const dueDate = dateISO(payload.due_date || billDate, 'Due date');
     if (dueDate < billDate) throw bad('Due date cannot be before the bill date');
     const status = payload.status === 'draft' ? 'draft' : 'received';
+    // A draft's lines can still change, and the parts must add up to its total.
+    if (status === 'draft' && payload.plan) throw bad('A payment plan needs a saved bill, not a draft. Untick "Save as draft".');
     // A posted bill counts as owed at once; its ledger entry only from its date.
     if (status === 'received') notFuture(billDate, 'Bill date');
     const defaultPaymentMethod = optionalStr(payload.default_payment_method, 'Default payment method', 100) || 'Bank transfer';

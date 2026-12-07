@@ -183,7 +183,7 @@ async function renderDetail(container, id) {
       body: `<div class="form-grid">
         <div class="field"><label for="dispose-date">Date</label><input class="input" id="dispose-date" name="date" type="date" required max="${esc(todayISO())}" value="${esc(todayISO())}"></div>
         <div class="field"><label for="dispose-amount">Money received</label><input class="input" id="dispose-amount" name="amount" type="number" min="0" step="0.01" value="${esc(centsToInput(0))}"></div>
-        <div class="field full" id="dispose-account-field" hidden><label for="dispose-account">Received into</label><select class="input" id="dispose-account" name="account_id">${optionsHtml(accounts, { labelKey: (account) => `${account.code} · ${account.name}` })}</select></div>
+        <div class="field full" id="dispose-account-field" hidden><label for="dispose-account">Received into</label><select class="input" id="dispose-account" name="account_id">${optionsHtml(accounts, { selected: accounts.find((account) => account.code === '1000')?.id, placeholder: '', labelKey: (account) => `${account.code} · ${account.name}` })}</select></div>
         <div class="field full"><label for="dispose-notes">Reason</label><input class="input" id="dispose-notes" name="notes" maxlength="500" required placeholder="Screen broke / sold to …"></div>
         <div class="field full"><label>Book value</label><strong>${fmtMoney(asset.book_value_cents)}</strong></div>
       </div>`,

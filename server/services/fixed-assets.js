@@ -64,7 +64,8 @@ function serialize(db, asset) {
     vendor_name: bill.vendor_name,
     depreciated_cents: posted.total,
     months_posted: posted.count,
-    book_value_cents: asset.cost_cents - posted.total,
+    // Sold, broken or voided: nothing of it is left on the books.
+    book_value_cents: asset.status === 'in_use' ? asset.cost_cents - posted.total : 0,
     end_month: addMonths(asset.start_month, asset.life_months - 1),
     status_display: asset.status === 'in_use' && fully ? 'fully_depreciated' : asset.status,
   };

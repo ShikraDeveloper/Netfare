@@ -1608,6 +1608,19 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** `npm run check` OK; `npm test` 428 pass (5 new in `test/fixed-assets.test.js`); `npm run test:e2e` 67 pass (new: equipment bill with plan → asset page with 36 months, first part paid the same day). On the demo server a phone bill dated 15 Aug with 6 auto parts showed 4 paid, 2 waiting, and 4 months of depreciation posted (131.40, book value 1,051.09).
 
+### Fixed assets: fixes from a full check on demo data
+
+**Why:** The owner asked "har tarha se add ker k check kero koi error hy to" (on demo data).
+
+**What:**
+- A draft bill can no longer get a payment plan: editing the draft could change its total and leave the plan adding up to the old one ("A payment plan needs a saved bill, not a draft").
+- Finalizing a draft with equipment posts the months already ended at once, as a new bill does (it waited for the next 6-hour run).
+- New bill form: typing in a line (a description) no longer rebuilds the plan rows and wipes amounts typed by hand; only a new total does.
+- Sold or broken: "Received into" starts on 1000 Cash (it started empty, so saving failed).
+- A sold, broken or voided asset shows book value 0 (it showed its old value).
+
+**Checked:** On the demo server, 67 API checks (validation, auto installments, a voided installment not paid again, change life, sale with gain, write-off, bill void, correct refused, draft and finalize, rights for Sales-only and Reports-only users, reports and the Reconcile page clean) and 34 browser checks (form, bill page, asset page, all three asset actions, 12 pages with no console errors, dark mode, phone width) all pass. `npm run check` OK, `npm test` 428 pass, `npm run test:e2e` 67 pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
