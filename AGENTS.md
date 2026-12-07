@@ -166,6 +166,7 @@ Demo server for looking at screens (scratch data only):
 ## Open items (update this)
 
 Waiting on the owner:
+- Release 1.0.42: DSR payment link fees and 99 bank fee as Bank charges, installment bills late from their first unpaid part, and Change dates on a payment plan (all on `main` after 1.0.41, pushed, not released).
 - Tamara phone: entered as BILL-2026-0126 (FA-2026-0001), but its plan dates are wrong (7 Dec and the 7th of each month; really 5 Dec, then the 1st). After the next release: Change dates moves parts 2–6 to 1 Jan … 1 May; part 1 (paid 7 Dec, really 5 Dec) changes only by voiding its payment and recording it by hand on 5 Dec, or void the whole bill and enter it again.
 - Decide whether the card fee of 307.26 in account 6700 is right.
 - The bank account showed a closing of −228.44 on 25 Nov: a bank receipt may be missing from earlier days.
