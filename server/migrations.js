@@ -618,4 +618,12 @@ ensureColumn('bill_items', 'asset_holder', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('bill_items', 'asset_serial', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('settings', 'next_fixed_asset_number', 'INTEGER NOT NULL DEFAULT 1');
 
+// A bill paid in installments is due on its last part, not on its own date
+// (plans saved before this kept the bill date and showed as late).
+db.exec(`
+  UPDATE bills SET due_date = (SELECT MAX(i.due_date) FROM bill_installments i WHERE i.bill_id = bills.id)
+  WHERE due_date IS NOT (SELECT MAX(i.due_date) FROM bill_installments i WHERE i.bill_id = bills.id)
+    AND EXISTS (SELECT 1 FROM bill_installments i WHERE i.bill_id = bills.id)
+`);
+
 };

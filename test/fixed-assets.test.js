@@ -132,6 +132,7 @@ test('a payment plan must add up to the bill and pays itself on each date, once'
   const bill = phone({ plan: { installments: sixParts(), auto: true, payment_account_id: account('1010').id, method: 'Credit card', reference: 'Tamara order 77' } });
   assert.equal(bill.plan.length, 6);
   assert.ok(bill.plan.every((part) => part.state === 'waiting'));
+  assert.equal(bill.due_date, '2026-07-10', 'due on the last part, not late before it');
 
   const run = plans.runInstallments(db, '2026-04-10');
   assert.equal(run.paid.length, 3);

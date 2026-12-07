@@ -1683,6 +1683,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** check OK, 433 unit (the DSR test now pays two fee bills with Pay supplier), 67 e2e.
 
+### Installment bills are due on their last part
+
+**Why:** checking today's changes against the other reports, the Tamara bill (BILL-2026-0126, 6 parts to May 2027) showed its 1,015.01 as late on Home, the dashboard and What we owe suppliers, because it was due on its own date (5 Dec). The owner said "Haan, fix kar do".
+
+**What:** saving a payment plan sets the bill's due date to its last part. A migration does the same once for plans saved before (on a copy of the real books BILL-2026-0126 becomes due 7 May 2027 and shows as Current).
+
+**Checked:** check OK, 433 unit (the plan test checks the due date), 67 e2e; the migration run on a copy of the real books.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

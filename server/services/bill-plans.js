@@ -43,6 +43,8 @@ function savePlan(db, bill, plan) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   rows.forEach((row, index) => insert.run(bill.id, index + 1, row.due, row.amount, auto ? 1 : 0, account?.id ?? null, method, reference));
+  // Due on its last part, so it is not late while parts are still to come.
+  db.prepare('UPDATE bills SET due_date = ? WHERE id = ?').run(previous, bill.id);
 }
 
 // The plan with each part's state: paid, part paid or waiting.
