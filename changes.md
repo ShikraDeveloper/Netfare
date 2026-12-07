@@ -1663,6 +1663,14 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** clean copy: check OK, 432 unit, 67 e2e. Release run: 4 assets, `latest.json` 1.0.41, "Smoke test passed" for both builds, `releases/latest` is v1.0.41.
 
+### DSR: payment link fees and the bank's monthly fee as bank charges
+
+**Why:** the owner asked "payment link k charges nai a rahy i think ?" and "99 nai show ho raha bank charges me", then approved the mockup from the real books: "bana do dono change".
+
+**What:** in the DSR Payments box, a card or payment link settlement now counts in the bank in full and its fee is a line of its own, "Payment link fees" (a settlement voided on a later day takes out the full amount and gives the fee back). A bill only on 6700 Bank Charges (the bank's 99 monthly fee) is counted in "Bank charges" instead of "Expenses", and is left out of Paid out (it is no one's payment). The bank closing does not change. On the real books, 1 Nov – 7 Dec: Payment link fees 646.05, Bank charges 232.65, Expenses 115.33, Bank In 92,161.77, Out 85,123.80, closing 7,037.97; November's Bank charges 133.65 + Payment link fees 607.41 = 741.06, as in the Profit or loss.
+
+**Checked:** check OK, 433 unit (new: settlement in full with its fee, 6700 bill as a bank charge, void on a later day), 67 e2e.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

@@ -49,12 +49,18 @@ const FLOW_LABELS = {
   card_settlement: 'Card & payment link settlements',
   void: 'Voids of earlier days',
   bank_charges: 'Bank charges',
+  payment_link_fee: 'Payment link fees',
 };
 
 // A bill that is not a booking's, a visa's or a visa deposit's is an expense
 // (quick expense, compliance, bank debit, equipment). `b` is the bill.
 const EXPENSE_BILL = `b.booking_id IS NULL AND b.visa_id IS NULL
   AND NOT EXISTS (SELECT 1 FROM visa_deposit_events de WHERE de.bill_id = b.id)`;
+
+// An expense bill only on 6700 Bank Charges (the bank's monthly fee) is a
+// bank charge, not an expense, and is no one's payment.
+const BANK_FEE_BILL = `${EXPENSE_BILL} AND NOT EXISTS (SELECT 1 FROM bill_items bi JOIN accounts ac ON ac.id = bi.account_id
+  WHERE bi.bill_id = b.id AND ac.code <> '6700')`;
 
 // A Pay supplier transfer whose bills are all expense bills is an expense too.
 // `id` is the supplier payment's id.
@@ -327,6 +333,9 @@ function dsrSections(db, start, end, items) {
                 -- The void of a cash deposit is a move back, not a general reversal.
                 WHEN e.id IN (SELECT void_entry_id FROM cash_deposits WHERE void_entry_id IS NOT NULL) THEN 'cash_deposit'
                 WHEN e.source_type = 'bill_payment' AND EXISTS (
+                  SELECT 1 FROM bill_payments bp JOIN bills b ON b.id = bp.bill_id WHERE bp.id = e.source_id AND ${BANK_FEE_BILL}
+                ) THEN 'bank_charges'
+                WHEN e.source_type = 'bill_payment' AND EXISTS (
                   SELECT 1 FROM bill_payments bp JOIN bills b ON b.id = bp.bill_id WHERE bp.id = e.source_id AND ${EXPENSE_BILL}
                 ) THEN 'expense_payment'
                 -- Pay supplier (one transfer for several bills): an expense only when all its bills are.
@@ -343,6 +352,25 @@ function dsrSections(db, start, end, items) {
       AND NOT EXISTS (SELECT 1 FROM journal_entries o WHERE o.id = e.reversal_of_id AND o.entry_date >= ? AND o.entry_date <= ?)
     GROUP BY 1, 2, 3
   `).all(...codes, start, end, start, end, start, end);
+  // A card settlement puts only the net in the bank. Count it in full and its
+  // fee as a payment, like a bank charge (a void of an earlier day the other
+  // way round); the closing balance is the same.
+  const linkFees = db.prepare(`
+    SELECT bank.code, e.source_type, SUM(l.debit_cents - l.credit_cents) AS fee_cents
+    FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+    JOIN card_settlements cs ON l.description = 'Card / payment link fees · ' || cs.number
+    JOIN accounts bank ON bank.id = cs.bank_account_id
+    WHERE e.entry_date >= ? AND e.entry_date <= ?
+      AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reversal_of_id = e.id AND r.entry_date >= ? AND r.entry_date <= ?)
+      AND NOT EXISTS (SELECT 1 FROM journal_entries o WHERE o.id = e.reversal_of_id AND o.entry_date >= ? AND o.entry_date <= ?)
+    GROUP BY 1, 2
+  `).all(start, end, start, end, start, end);
+  for (const { code, source_type: type, fee_cents: fee } of linkFees) {
+    flows.push(type === 'card_settlement'
+      ? { code, source_type: type, detail: null, in_cents: fee, out_cents: 0 }
+      : { code, source_type: type, detail: null, in_cents: 0, out_cents: -fee });
+    flows.push({ code, source_type: 'payment_link_fee', detail: null, in_cents: 0, out_cents: fee });
+  }
   const byType = new Map();
   const position = {};
   for (const account of cashAccounts) {
@@ -408,7 +436,8 @@ function dsrSections(db, start, end, items) {
     LEFT JOIN supplier_payments sp ON e.source_type = 'supplier_payment' AND sp.id = e.source_id
     LEFT JOIN vendors sv ON sv.id = sp.vendor_id
     WHERE e.source_type IN ('bill_payment', 'supplier_payment') AND a.code IN (${marks})
-      AND l.description NOT LIKE 'Bank charges ·%' AND e.entry_date >= ? AND e.entry_date <= ?
+      AND l.description NOT LIKE 'Bank charges ·%' AND NOT (b.id IS NOT NULL AND ${BANK_FEE_BILL})
+      AND e.entry_date >= ? AND e.entry_date <= ?
       AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reversal_of_id = e.id AND r.entry_date >= ? AND r.entry_date <= ?)
     GROUP BY e.id, a.code HAVING SUM(l.credit_cents - l.debit_cents) <> 0
     ORDER BY e.entry_date, e.id

@@ -389,3 +389,39 @@ test('Pay supplier for expense bills only is an expense; a bill with two account
     ['expense', '6500 Software & Subscriptions + 1 more'],
   ]);
 });
+
+test('a payment link settlement counts in full in the bank with its fee as a payment; a 6700 bill is a bank charge', () => {
+  const day = '2026-11-14';
+  const cards = require('../server/services/card-settlements');
+  const { todayISO } = require('../server/util');
+  const invoice = invoiceService.createInvoice(db, {
+    customer_id: customerId, issue_date: day,
+    items: [{ description: 'Link sale', quantity: 1, unit_price_cents: 10_000, account_id: account('4300').id }],
+  });
+  const paid = pay(invoice.id, 10_000, 'Payment link', '1030', day);
+  const line = db.prepare(`SELECT l.id FROM journal_lines l JOIN payments p ON p.journal_entry_id = l.entry_id
+    WHERE p.id = ? AND l.account_id = ?`).get(paid.payments[0].id, account('1030').id);
+  const settlement = cards.createSettlement(db, {
+    line_ids: [line.id], net_cents: 9_700, settlement_date: day, bank_account_id: account('1010').id,
+  });
+  const bankFee = billService.createBill(db, {
+    vendor_id: vendorId, bill_date: day, items: [{ description: 'Monthly fee', unit_price_cents: 9_900, account_id: account('6700').id }],
+  });
+  billService.recordBillPayment(db, bankFee.id, { amount_cents: 9_900, payment_date: day, payment_account_id: account('1010').id, method: 'Bank transfer' });
+
+  const sections = dailySales(db, day, day).sections;
+  const row = (label) => sections.cash_out.find((r) => r.label === label) || sections.cash_in.find((r) => r.label === label);
+  assert.equal(row('Card & payment link settlements').bank_in_cents, 10_000, 'in full');
+  assert.equal(row('Payment link fees').bank_out_cents, 300);
+  assert.equal(row('Bank charges').bank_out_cents, 9_900, 'the 6700 bill');
+  assert.equal(row('Expenses'), undefined);
+  assert.equal(sections.paid_out.length, 0, 'a bank fee is no one\'s payment');
+  const bank = sections.summary.position.bank;
+  assert.equal(bank.closing_cents, bank.opening_cents + 9_700 - 9_900, 'closing unchanged');
+
+  // Voided on a later day: the void takes out the full amount and gives the fee back.
+  cards.voidSettlement(db, settlement.id);
+  const today = dailySales(db, todayISO(), todayISO()).sections;
+  assert.equal(today.cash_out.find((r) => r.label === 'Voids of earlier days').bank_out_cents, 10_000);
+  assert.equal(today.cash_out.find((r) => r.label === 'Payment link fees').bank_out_cents, -300);
+});
