@@ -194,6 +194,9 @@ test('a plan\'s waiting parts can get new dates; paid ones keep theirs', () => {
   assert.throws(() => plans.changeDates(db, bill.id, { due_dates: ['2026-02-11', ...moved.slice(1)] }), /Installment 1 is paid/);
   assert.throws(() => plans.changeDates(db, bill.id, { due_dates: [...moved.slice(0, 3), '2026-03-01', ...moved.slice(4)] }), /Installment 4 is before/);
   assert.throws(() => plans.changeDates(db, bill.id, { due_dates: moved.slice(1) }), /every installment/);
+  db.prepare("UPDATE settings SET books_closed_through = '2026-04-15' WHERE id = 1").run();
+  assert.throws(() => plans.changeDates(db, bill.id, { due_dates: moved }), /books are closed through 2026-04-15/);
+  db.prepare("UPDATE settings SET books_closed_through = '' WHERE id = 1").run();
   plans.changeDates(db, bill.id, { due_dates: moved });
   assert.deepEqual(dates(), moved);
   assert.match(db.prepare("SELECT remarks FROM audit_logs WHERE entity_type = 'bill' AND entity_id = ? ORDER BY id DESC").get(bill.id).remarks, /3: 2026-04-10 → 2026-04-01/);

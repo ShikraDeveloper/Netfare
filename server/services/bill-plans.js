@@ -1,7 +1,7 @@
 'use strict';
 
 const { bad, notFound, optionalStr, cents, dateISO, todayISO } = require('../util');
-const { isCashAccount } = require('../accounting');
+const { isCashAccount, assertOpenDate } = require('../accounting');
 
 // A bill paid in parts (Tamara and the like). The parts only say what is due
 // when: a part counts as paid while the bill's payments (and credits) cover
@@ -86,6 +86,8 @@ function changeDates(db, billId, payload = {}) {
       if (due < previous) throw bad(`${label} is before the one above it`);
       previous = due;
       if (due !== part.due_date) {
+        // The auto run records it on that date, so the date must be open.
+        if (part.auto) assertOpenDate(db, due);
         update.run(due, part.id);
         changed.push(`${part.seq}: ${part.due_date} → ${due}`);
       }

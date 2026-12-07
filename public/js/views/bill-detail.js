@@ -370,7 +370,7 @@ export async function render(container, { params } = {}) {
       <thead><tr><th scope="col">#</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr></thead>
       <tbody>${bill.plan.map((part) => `<tr><td>${part.seq}</td><td>${planOpen(part)
         ? `<input class="input" type="date" required data-plan-date aria-label="Installment ${part.seq} date" value="${esc(part.due_date)}">`
-        : `${esc(fmtDate(part.due_date))} · ${esc(part.state === 'waiting' ? 'recorded' : part.state)}`}</td>
+        : `${esc(fmtDate(part.due_date))} · ${esc(part.state === 'waiting' ? 'pay by hand' : part.state)}`}</td>
         <td class="num">${fmtMoney(part.amount_cents)}</td></tr>`).join('')}</tbody></table></div>`,
     async onSubmit(form) {
       const inputs = [...form.querySelectorAll('[data-plan-date]')];

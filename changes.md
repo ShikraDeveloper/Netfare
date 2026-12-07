@@ -1709,6 +1709,16 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** check OK, 434 unit (new: a paid part keeps its date, order and count are checked, the audit line, and the auto run pays on the new date), 67 e2e. In the browser on demo data: a plan of 3 with part 1 paid; a date out of order was refused with its message, then 1 Jan and 1 Feb saved, and the bill shows Part paid, late from 1 Jan.
 
+### Change dates audit fixes
+
+**Why:** the owner ran /ponytail-audit on Change dates and said "do fixx".
+
+**What:**
+1. In the Change dates dialog, an auto part whose payment was voided reads "pay by hand" instead of "recorded" (it is still owed).
+2. A new date for an auto part must be after "books closed through"; otherwise the save is refused with the usual closed-books message, instead of the auto run failing later.
+
+**Checked:** check OK, 434 unit (the plan dates test now tries a date in closed books), 67 e2e.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
