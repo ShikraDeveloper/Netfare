@@ -1701,6 +1701,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** check OK, 433 unit (the plan test follows the late date part by part, and the bill is not late before its next part), 67 e2e.
 
+### Bill payment plan: Change dates
+
+**Why:** the Tamara plan was saved with the 7th of each month, but it is paid on the 1st. The owner: "date modification kernay ka b option ho", then "Bana do" on the mockup.
+
+**What:** the Payment plan on a bill page has **Change dates** (for users with Edit rights on suppliers, on a received bill). It lists every part; the parts still waiting (nothing paid, not yet recorded by the auto run) have a date box, the others show their date and state. Amounts do not change. Dates must stay in order and not before the bill date. A part whose new date has come is paid by the auto run at once. Each change is in the audit log ("Installment dates changed (2: … → …)"). `changeDates` in bill-plans.js, PUT /api/bills/:id/plan.
+
+**Checked:** check OK, 434 unit (new: a paid part keeps its date, order and count are checked, the audit line, and the auto run pays on the new date), 67 e2e. In the browser on demo data: a plan of 3 with part 1 paid; a date out of order was refused with its message, then 1 Jan and 1 Feb saved, and the bill shows Part paid, late from 1 Jan.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

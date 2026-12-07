@@ -185,3 +185,19 @@ test('an installment that cannot be recorded shows on the ledger checks', () => 
   assert.equal(check().matched, true, 'clears once it is recorded');
   bills.voidBill(db, bill.id, { reason: 'test cleanup' });
 });
+
+test('a plan\'s waiting parts can get new dates; paid ones keep theirs', () => {
+  const bill = phone({ plan: { installments: sixParts(), auto: true, payment_account_id: account('1010').id, method: 'Bank debit' } });
+  plans.runInstallments(db, '2026-03-10');
+  const dates = () => bills.getBill(db, bill.id).plan.map((part) => part.due_date);
+  const moved = ['2026-02-10', '2026-03-10', '2026-04-01', '2026-05-01', '2026-06-01', '2026-07-01'];
+  assert.throws(() => plans.changeDates(db, bill.id, { due_dates: ['2026-02-11', ...moved.slice(1)] }), /Installment 1 is paid/);
+  assert.throws(() => plans.changeDates(db, bill.id, { due_dates: [...moved.slice(0, 3), '2026-03-01', ...moved.slice(4)] }), /Installment 4 is before/);
+  assert.throws(() => plans.changeDates(db, bill.id, { due_dates: moved.slice(1) }), /every installment/);
+  plans.changeDates(db, bill.id, { due_dates: moved });
+  assert.deepEqual(dates(), moved);
+  assert.match(db.prepare("SELECT remarks FROM audit_logs WHERE entity_type = 'bill' AND entity_id = ? ORDER BY id DESC").get(bill.id).remarks, /3: 2026-04-10 → 2026-04-01/);
+  // The auto run now pays part 3 on its new date.
+  plans.runInstallments(db, '2026-04-01');
+  assert.equal(bills.getBill(db, bill.id).payments.at(-1).payment_date, '2026-04-01');
+});

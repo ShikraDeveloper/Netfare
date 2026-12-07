@@ -43,6 +43,13 @@ router.put('/:id', (req, res) => {
   res.json(service.updateBill(db, Number(req.params.id), req.body || {}));
 });
 
+// New dates for a plan's waiting parts; a part now due is paid at once.
+router.put('/:id/plan', (req, res) => {
+  require('../services/bill-plans').changeDates(db, Number(req.params.id), req.body || {});
+  require('../services/auto-posting').runAutoPosting(db);
+  res.json(service.getBill(db, Number(req.params.id)));
+});
+
 router.post('/:id/supplier-ref', (req, res) => {
   res.json(service.setSupplierRef(db, Number(req.params.id), req.body || {}));
 });

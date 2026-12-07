@@ -1,6 +1,6 @@
 'use strict';
 
-const { bad, optionalStr, cents, dateISO, todayISO } = require('../util');
+const { bad, notFound, optionalStr, cents, dateISO, todayISO } = require('../util');
 const { isCashAccount } = require('../accounting');
 
 // A bill paid in parts (Tamara and the like). The parts only say what is due
@@ -63,6 +63,42 @@ function planFor(db, bill) {
   });
 }
 
+// New dates for the parts still waiting; a part paid (even in part) or
+// already recorded by the auto run keeps its date. Amounts do not change.
+function changeDates(db, billId, payload = {}) {
+  return db.transaction(() => {
+    const bill = db.prepare('SELECT * FROM bills WHERE id = ?').get(billId);
+    if (!bill) throw notFound('Bill not found');
+    if (bill.status !== 'received') throw bad('Only a received bill can change its plan');
+    const parts = planFor(db, bill);
+    if (!parts.length) throw bad('This bill has no payment plan');
+    const dates = Array.isArray(payload.due_dates) ? payload.due_dates : [];
+    if (dates.length !== parts.length) throw bad('Give a date for every installment');
+    const update = db.prepare("UPDATE bill_installments SET due_date = ?, last_error = '' WHERE id = ?");
+    const changed = [];
+    let previous = bill.bill_date;
+    parts.forEach((part, index) => {
+      const label = `Installment ${part.seq}`;
+      const locked = part.state !== 'waiting' || part.auto_done;
+      const due = locked ? part.due_date : dateISO(dates[index], `${label} date`);
+      if (locked && dates[index] && dates[index] !== part.due_date) throw bad(`${label} is paid; its date cannot change`);
+      if (due < bill.bill_date) throw bad(`${label} cannot be before the bill date`);
+      if (due < previous) throw bad(`${label} is before the one above it`);
+      previous = due;
+      if (due !== part.due_date) {
+        update.run(due, part.id);
+        changed.push(`${part.seq}: ${part.due_date} → ${due}`);
+      }
+    });
+    if (changed.length) {
+      require('./audit').record(db, {
+        entity_type: 'bill', entity_id: bill.id, entity_number: bill.number, action: 'update',
+        remarks: `Installment dates changed (${changed.join(', ')})`,
+      });
+    }
+  })();
+}
+
 const billHasPlan = (db, billId) => Boolean(db.prepare('SELECT 1 FROM bill_installments WHERE bill_id = ?').get(billId));
 
 // Records each auto part whose date has come, on its own date. A part
@@ -106,4 +142,4 @@ function runInstallments(db, today = todayISO()) {
   return { paid, errors };
 }
 
-module.exports = { savePlan, planFor, billHasPlan, runInstallments, billDueSql };
+module.exports = { savePlan, planFor, changeDates, billHasPlan, runInstallments, billDueSql };

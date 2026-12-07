@@ -300,7 +300,9 @@ export async function render(container, { params } = {}) {
       key: 'plan',
       title: 'Payment plan',
       count: bill.plan.length,
-      actions: `<span class="muted">${bill.plan[0].auto ? `Auto · ${esc(bill.plan[0].method)}${bill.plan[0].reference ? ` · ${esc(bill.plan[0].reference)}` : ''}` : 'By hand'}</span>`,
+      actions: `<span class="muted">${bill.plan[0].auto ? `Auto · ${esc(bill.plan[0].method)}${bill.plan[0].reference ? ` · ${esc(bill.plan[0].reference)}` : ''}` : 'By hand'}</span>${
+        bill.status === 'received' && can('suppliers', 'edit') && bill.plan.some(planOpen)
+          ? ` <button type="button" class="btn btn-sm no-print" data-action="plan-dates">Change dates</button>` : ''}`,
       body: planHtml(bill.plan),
     }),
     foldHtml({
@@ -356,6 +358,25 @@ export async function render(container, { params } = {}) {
     async onSubmit(form) {
       await api.post(`/bills/${id}/supplier-ref`, { supplier_ref: form.querySelector('#bill-ref-input').value });
       toast('Supplier ref saved');
+      refresh();
+    },
+  }));
+
+  // New dates for the parts still waiting; paid ones are shown, not changed.
+  container.querySelector('[data-action="plan-dates"]')?.addEventListener('click', () => openModal({
+    title: 'Change installment dates',
+    submitLabel: 'Save dates',
+    body: `<div class="table-wrap"><table class="data"><caption class="sr-only">Installment dates</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Date</th><th scope="col" class="num">Amount</th></tr></thead>
+      <tbody>${bill.plan.map((part) => `<tr><td>${part.seq}</td><td>${planOpen(part)
+        ? `<input class="input" type="date" required data-plan-date aria-label="Installment ${part.seq} date" value="${esc(part.due_date)}">`
+        : `${esc(fmtDate(part.due_date))} · ${esc(part.state === 'waiting' ? 'recorded' : part.state)}`}</td>
+        <td class="num">${fmtMoney(part.amount_cents)}</td></tr>`).join('')}</tbody></table></div>`,
+    async onSubmit(form) {
+      const inputs = [...form.querySelectorAll('[data-plan-date]')];
+      const due_dates = bill.plan.map((part) => (planOpen(part) ? inputs.shift().value : part.due_date));
+      await api.put(`/bills/${id}/plan`, { due_dates });
+      toast('Installment dates saved');
       refresh();
     },
   }));
@@ -577,6 +598,9 @@ function assetLink(bill, item) {
   const asset = bill.assets.find((row) => row.bill_item_id === item.id);
   return asset ? ` · <a href="#/fixed-assets/${asset.id}">${esc(asset.number)}</a>` : '';
 }
+
+// A part whose date can still change: nothing paid on it, not recorded by the auto run.
+const planOpen = (part) => part.state === 'waiting' && !part.auto_done;
 
 function planHtml(plan) {
   return `<div class="table-wrap">
