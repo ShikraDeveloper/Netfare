@@ -1691,6 +1691,16 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** check OK, 433 unit (the plan test checks the due date), 67 e2e; the migration run on a copy of the real books.
 
+### Installment bills: late from the first part not yet paid (audit fixes)
+
+**Why:** the owner ran /ponytail-audit on "due on the last part" and said "Fix all". With the last part as the due date, a missed middle part (a voided auto payment, or a plan without auto) would not show as late until the last date, and a migration rewrote due dates in the books at every start.
+
+**What:**
+1. A bill with a plan is late from the first part its payments and credits do not cover yet (`billDueSql` in bill-plans.js). The Bills list and bill page (`late_from`), Home "To pay", the dashboard's overdue payables and What we owe suppliers (for today) use it. A past-date aging still uses the stored due date.
+2. The stored due date is no longer changed, and the migration is removed (it never ran on the real books). On a copy of the real books BILL-2026-0126 shows Part paid, late from 7 Jan 2027, and overdue payables are 0.
+
+**Checked:** check OK, 433 unit (the plan test follows the late date part by part, and the bill is not late before its next part), 67 e2e.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

@@ -253,8 +253,10 @@ function billDisplayStatus(bill, today = todayISO()) {
   if (bill.status === 'void') return 'void';
   const settled = bill.amount_paid_cents + (bill.credit_applied_cents || 0);
   if (bill.total_cents <= settled) return 'paid';
-  if (settled > 0) return bill.due_date < today ? 'overdue' : 'partial';
-  return bill.due_date < today ? 'overdue' : 'received';
+  // A bill paid in parts is late from its first part not yet paid (late_from).
+  const late = (bill.late_from || bill.due_date) < today;
+  if (settled > 0) return late ? 'overdue' : 'partial';
+  return late ? 'overdue' : 'received';
 }
 
 // Charges the bank takes on a transfer. They are posted in the same entry as

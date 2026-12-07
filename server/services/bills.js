@@ -34,7 +34,8 @@ const billPlans = require('./bill-plans');
 
 const billSelect = `
   SELECT b.*, v.name AS vendor_name, v.email AS vendor_email, v.address AS vendor_address,
-         v.phone AS vendor_phone, v.number AS vendor_number, p.name AS portal_name
+         v.phone AS vendor_phone, v.number AS vendor_number, p.name AS portal_name,
+         ${billPlans.billDueSql('b')} AS late_from
   FROM bills b
   JOIN vendors v ON v.id = b.vendor_id
   LEFT JOIN supplier_portals p ON p.id = b.portal_id

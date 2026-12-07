@@ -3,6 +3,7 @@
 const { todayISO, monthRange, shiftMonth } = require('../../util');
 const { invoiceDisplayStatus, billDisplayStatus } = require('../../accounting');
 const portalService = require('../portals');
+const { billDueSql } = require('../bill-plans');
 
 function dashboard(db) {
   const today = todayISO();
@@ -43,7 +44,7 @@ function dashboard(db) {
   `).get(today);
   const overdueAp = db.prepare(`
     SELECT COALESCE(SUM(total_cents - amount_paid_cents - credit_applied_cents), 0) AS total, COUNT(*) AS count
-    FROM bills WHERE status = 'received' AND total_cents > amount_paid_cents + credit_applied_cents AND due_date < ?
+    FROM bills b WHERE status = 'received' AND total_cents > amount_paid_cents + credit_applied_cents AND ${billDueSql('b')} < ?
   `).get(today);
 
   const currentMonthStart = start;
@@ -85,7 +86,7 @@ function dashboard(db) {
   }));
 
   const recentBills = db.prepare(`
-    SELECT b.*, v.name AS vendor_name
+    SELECT b.*, v.name AS vendor_name, ${billDueSql('b')} AS late_from
     FROM bills b JOIN vendors v ON v.id = b.vendor_id
     ORDER BY b.bill_date DESC, b.id DESC LIMIT 5
   `).all().map((row) => ({

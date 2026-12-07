@@ -10,6 +10,7 @@
 // the items) of areas they have a right to.
 
 const { todayISO } = require('../../util');
+const { billDueSql } = require('../bill-plans');
 const { parsePermissions } = require('../../permissions');
 const { SYSTEM_CODES, accountByCode } = require('../../accounting');
 const cardSettlements = require('../card-settlements');
@@ -64,7 +65,7 @@ function collect(db, today) {
 
 function pay(db, today) {
   return db.prepare(`
-    SELECT b.id, b.number, b.bill_date, b.due_date, b.total_cents, b.amount_paid_cents, b.credit_applied_cents, v.name AS party
+    SELECT b.id, b.number, b.bill_date, ${billDueSql('b')} AS due_date, b.total_cents, b.amount_paid_cents, b.credit_applied_cents, v.name AS party
     FROM bills b JOIN vendors v ON v.id = b.vendor_id
     WHERE b.status = 'received' AND b.total_cents > b.amount_paid_cents + b.credit_applied_cents
   `).all().map((row) => ({

@@ -43,9 +43,13 @@ function savePlan(db, bill, plan) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   rows.forEach((row, index) => insert.run(bill.id, index + 1, row.due, row.amount, auto ? 1 : 0, account?.id ?? null, method, reference));
-  // Due on its last part, so it is not late while parts are still to come.
-  db.prepare('UPDATE bills SET due_date = ? WHERE id = ?').run(previous, bill.id);
 }
+
+// When a bill is late from (SQL, `b` is the bill): with a plan, the date of the
+// first part its payments and credits do not cover yet; else its due date.
+const billDueSql = (b) => `COALESCE((SELECT MIN(i.due_date) FROM bill_installments i WHERE i.bill_id = ${b}.id
+  AND (SELECT SUM(j.amount_cents) FROM bill_installments j WHERE j.bill_id = i.bill_id AND j.seq <= i.seq)
+    > ${b}.amount_paid_cents + ${b}.credit_applied_cents), ${b}.due_date)`;
 
 // The plan with each part's state: paid, part paid or waiting.
 function planFor(db, bill) {
@@ -102,4 +106,4 @@ function runInstallments(db, today = todayISO()) {
   return { paid, errors };
 }
 
-module.exports = { savePlan, planFor, billHasPlan, runInstallments };
+module.exports = { savePlan, planFor, billHasPlan, runInstallments, billDueSql };

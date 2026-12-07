@@ -1,6 +1,7 @@
 'use strict';
 
 const { dateISO, todayISO } = require('../../util');
+const { billDueSql } = require('../bill-plans');
 
 // What was still owed on each document. Today it is the stored balance. For a
 // past date only documents dated by then count, and only the payments,
@@ -14,8 +15,9 @@ function openDocuments(db, table, statusValue, partyTable, partyColumn, asOf, to
   const columns = `d.id, d.number, d.${dateColumn} AS document_date, d.due_date, d.total_cents,
            p.id AS party_id, p.name AS party_name`;
   if (asOf >= today) {
+    // A bill paid in parts is late from its first part not yet paid.
     return db.prepare(`
-      SELECT ${columns}, d.amount_paid_cents, d.credit_applied_cents,
+      SELECT ${invoice ? columns : columns.replace('d.due_date', `${billDueSql('d')} AS due_date`)}, d.amount_paid_cents, d.credit_applied_cents,
              d.total_cents - d.amount_paid_cents - d.credit_applied_cents AS balance_cents
       FROM ${table} d
       JOIN ${partyTable} p ON p.id = d.${partyColumn}

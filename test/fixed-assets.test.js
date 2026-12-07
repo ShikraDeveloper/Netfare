@@ -132,7 +132,8 @@ test('a payment plan must add up to the bill and pays itself on each date, once'
   const bill = phone({ plan: { installments: sixParts(), auto: true, payment_account_id: account('1010').id, method: 'Credit card', reference: 'Tamara order 77' } });
   assert.equal(bill.plan.length, 6);
   assert.ok(bill.plan.every((part) => part.state === 'waiting'));
-  assert.equal(bill.due_date, '2026-07-10', 'due on the last part, not late before it');
+  const lateFrom = () => db.prepare(`SELECT ${plans.billDueSql('b')} AS d FROM bills b WHERE b.id = ?`).get(bill.id).d;
+  assert.equal(lateFrom(), '2026-02-10', 'late from the first part');
 
   const run = plans.runInstallments(db, '2026-04-10');
   assert.equal(run.paid.length, 3);
@@ -141,11 +142,14 @@ test('a payment plan must add up to the bill and pays itself on each date, once'
   assert.equal(fresh.amount_paid_cents, 3 * 19_708);
   assert.deepEqual(fresh.plan.map((part) => part.state), ['paid', 'paid', 'paid', 'waiting', 'waiting', 'waiting']);
   assert.match(fresh.payments[0].reference, /installment 1 of 6/);
+  assert.equal(lateFrom(), '2026-05-10', 'three parts paid: late from part 4');
 
   // Paid early by hand: the auto run only marks that part done.
   bills.recordBillPayment(db, bill.id, { amount_cents: 19_708 + 5_000, payment_date: '2026-04-20', payment_account_id: account('1010').id, method: 'Bank transfer' });
   fresh = bills.getBill(db, bill.id);
   assert.deepEqual(fresh.plan.map((part) => part.state), ['paid', 'paid', 'paid', 'paid', 'part', 'waiting']);
+  assert.equal(lateFrom(), '2026-06-10', 'part 5 only part paid');
+  assert.equal(require('../server/accounting').billDisplayStatus({ ...fresh, late_from: lateFrom() }, '2026-06-01'), 'partial', 'not late before part 5');
   plans.runInstallments(db, '2026-05-10');
   fresh = bills.getBill(db, bill.id);
   assert.equal(fresh.amount_paid_cents, 4 * 19_708 + 5_000, 'nothing more paid for part 4');
