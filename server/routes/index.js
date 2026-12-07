@@ -139,6 +139,7 @@ router.use('/help-questions', require('./help-questions'));
 router.use('/cheques', require('./cheques'));
 router.use('/cash', require('./cash'));
 router.use('/journal-entries', require('./journal'));
+router.use('/fixed-assets', require('./fixed-assets'));
 router.use('/opening-balances', require('./opening-balances'));
 router.use('/bank-reconciliations', require('./bank-reconciliations'));
 router.use('/petty-cash', require('./petty-cash'));

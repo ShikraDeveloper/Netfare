@@ -10,7 +10,13 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', (req, res) => {
-  res.status(201).json(service.createBill(db, req.body || {}));
+  const bill = service.createBill(db, req.body || {});
+  // An installment or depreciation month already due posts now, not at the next run.
+  if (bill.plan.length || bill.assets.length) {
+    require('../services/auto-posting').runAutoPosting(db);
+    return res.status(201).json(service.getBill(db, bill.id));
+  }
+  res.status(201).json(bill);
 });
 
 router.post('/quick-expense', (req, res) => {

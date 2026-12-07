@@ -42,6 +42,7 @@ import * as settlementQueueView from './views/settlement-queue.js';
 import * as vendorsView from './views/vendors.js';
 import * as vendorStatementView from './views/vendor-statement.js';
 import * as journalView from './views/journal.js';
+import * as fixedAssetsView from './views/fixed-assets.js';
 import * as openingBalancesView from './views/opening-balances.js';
 import * as refundsView from './views/refunds.js';
 import * as refundDetailView from './views/refund-detail.js';
@@ -154,6 +155,7 @@ const ROUTES = [
   { pattern: /^\/vendors$/, view: vendorsView, section: 'vendors' },
   { pattern: /^\/vendors\/(\d+)\/statement$/, view: vendorStatementView, section: 'vendors' },
   { pattern: /^\/journal$/, view: journalView, section: 'journal' },
+  { pattern: /^\/fixed-assets(?:\/(\d+))?$/, view: fixedAssetsView, section: 'fixed-assets' },
   { pattern: /^\/opening-balances$/, view: openingBalancesView, section: 'opening-balances' },
   { pattern: /^\/refunds$/, view: refundsView, section: 'refunds' },
   { pattern: /^\/refunds\/(\d+)$/, view: refundDetailView, section: 'refunds' },

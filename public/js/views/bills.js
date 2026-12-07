@@ -1,8 +1,8 @@
-import { paidByAmount, paidByHtml, paidByMatches } from '../payment-methods.js';
+import { bindCardReference, methodOptionsHtml, paidByAmount, paidByHtml, paidByMatches } from '../payment-methods.js';
 import { api } from '../api.js';
 import { openQuickExpenseModal } from './quick-expense.js';
 import { openPaySupplier } from './pay-supplier.js';
-import { activeVendors, purchaseAccounts, store } from '../store.js';
+import { activeVendors, cashAccounts, purchaseAccounts, store } from '../store.js';
 import { lineItemsHtml, mountLineItems } from '../line-items.js';
 import { DEFAULT_PAGE_SIZE, bindPagination, paginationHtml } from '../pagination.js';
 import {
@@ -22,6 +22,8 @@ import {
   statusBadge,
   todayISO,
   toast,
+  toCents,
+  centsToInput,
   fmtEntryTime,
   listTotalsHtml,
 } from '../ui.js';
@@ -286,6 +288,7 @@ export function openBillModal({ bill = null, correct = false, onSaved = () => {}
         <label for="bill-notes">Notes</label>
         <textarea class="input" id="bill-notes" name="notes" rows="3" placeholder="Optional note about this bill">${esc(bill?.notes || '')}</textarea>
       </div>
+      ${isEdit ? '' : planBoxHtml(billDate)}
       ${isEdit ? '' : `
         <div class="field full">
           <label class="checkbox-row">
@@ -312,9 +315,14 @@ export function openBillModal({ bill = null, correct = false, onSaved = () => {}
         onTotals(totals) {
           overlay.querySelector('#sum-subtotal').textContent = fmtMoney(totals.subtotal_cents);
           overlay.querySelector('#sum-total').textContent = fmtMoney(totals.total_cents);
+          overlay.plan?.setTotal(totals.total_cents);
         },
       });
       overlay.editor = editor;
+      if (!isEdit) {
+        overlay.plan = bindPlan(overlay);
+        overlay.plan.setTotal(editor.getTotals().total_cents);
+      }
 
       if (!isEdit) {
         const dateInput = overlay.querySelector('#bill-date');
@@ -347,6 +355,8 @@ export function openBillModal({ bill = null, correct = false, onSaved = () => {}
         items,
         status,
       };
+      const plan = modal?.overlay?.plan?.value();
+      if (plan) payload.plan = plan;
       if (correct) {
         delete payload.status;
         const saved = await api.post(`/bills/${bill.id}/correct`, { remarks: values.get('correct_reason'), values: payload });
@@ -363,4 +373,86 @@ export function openBillModal({ bill = null, correct = false, onSaved = () => {}
   });
 
   return modal;
+}
+
+const PLAN_METHODS = ['Credit card', 'Bank debit', 'Bank transfer', 'Cash'];
+
+// Pay in installments (Tamara and the like): the parts are only a schedule;
+// with "record each on its date" the app records each payment itself.
+function planBoxHtml(billDate) {
+  const accounts = cashAccounts();
+  const bank = accounts.find((account) => account.code === '1010') || accounts[0];
+  return `
+    <div class="field full">
+      <label class="checkbox-row"><input type="checkbox" id="plan-on"><span>Pay in installments</span></label>
+      <div class="plan-box" id="plan-box" hidden>
+        <div class="form-grid">
+          <div class="field"><label for="plan-count">Installments</label><input class="input" id="plan-count" type="number" min="2" max="120" value="6"></div>
+          <div class="field"><label for="plan-first">First on</label><input class="input" id="plan-first" type="date" value="${esc(billDate)}"></div>
+          <div class="field"><label for="plan-account">Paid from</label><select class="input" id="plan-account">${optionsHtml(accounts, { selected: bank?.id, labelKey: (account) => `${account.code} · ${account.name}` })}</select></div>
+          <div class="field"><label for="plan-method">Method</label><select class="input" id="plan-method">${methodOptionsHtml(PLAN_METHODS, 'Credit card')}</select></div>
+          <div class="field full"><label for="plan-reference">Reference</label><input class="input" id="plan-reference" maxlength="200" autocomplete="off"></div>
+          <div class="field full"><label class="checkbox-row"><input type="checkbox" id="plan-auto" checked><span>Record each payment on its date (every month)</span></label></div>
+        </div>
+        <table class="data plan-table"><thead><tr><th>#</th><th>Date</th><th class="num">Amount</th></tr></thead><tbody id="plan-rows"></tbody></table>
+        <div class="totals-row" id="plan-sum-row"><span>Installments add up to</span><span id="plan-sum"></span></div>
+      </div>
+    </div>
+  `;
+}
+
+const addMonthsISO = (iso, months) => {
+  const [year, month, day] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, last))).toISOString().slice(0, 10);
+};
+
+function bindPlan(overlay) {
+  const on = overlay.querySelector('#plan-on');
+  const box = overlay.querySelector('#plan-box');
+  const count = overlay.querySelector('#plan-count');
+  const first = overlay.querySelector('#plan-first');
+  const rowsBody = overlay.querySelector('#plan-rows');
+  const sum = overlay.querySelector('#plan-sum');
+  let total = 0;
+  bindCardReference(overlay.querySelector('#plan-method'), overlay.querySelector('#plan-reference'));
+
+  const rows = () => Array.from(rowsBody.querySelectorAll('tr')).map((row) => ({
+    due_date: row.querySelector('input[type="date"]').value,
+    amount_cents: toCents(row.querySelector('input[type="number"]').value),
+  }));
+  const showSum = () => {
+    const added = rows().reduce((all, row) => all + row.amount_cents, 0);
+    sum.textContent = added === total ? fmtMoney(added) : `${fmtMoney(added)} of ${fmtMoney(total)}`;
+    sum.parentElement.classList.toggle('plan-off', added !== total);
+  };
+  // Equal parts, the last one takes the rounding.
+  const build = () => {
+    const parts = Math.min(120, Math.max(2, Number(count.value) || 2));
+    const each = Math.floor(total / parts);
+    rowsBody.innerHTML = Array.from({ length: parts }, (_, index) => `
+      <tr><td>${index + 1}</td>
+        <td><input class="input" type="date" aria-label="Installment ${index + 1} date" value="${esc(first.value ? addMonthsISO(first.value, index) : '')}"></td>
+        <td class="num"><input class="input" type="number" min="0.01" step="0.01" aria-label="Installment ${index + 1} amount" value="${esc(centsToInput(index === parts - 1 ? total - each * (parts - 1) : each))}"></td></tr>
+    `).join('');
+    showSum();
+  };
+  on.addEventListener('change', () => { box.hidden = !on.checked; build(); });
+  count.addEventListener('change', build);
+  first.addEventListener('change', build);
+  rowsBody.addEventListener('input', showSum);
+
+  return {
+    setTotal(cents) { total = cents; if (on.checked) build(); },
+    value() {
+      if (!on.checked) return null;
+      return {
+        installments: rows(),
+        auto: overlay.querySelector('#plan-auto').checked,
+        payment_account_id: Number(overlay.querySelector('#plan-account').value),
+        method: overlay.querySelector('#plan-method').value,
+        reference: overlay.querySelector('#plan-reference').value.trim(),
+      };
+    },
+  };
 }

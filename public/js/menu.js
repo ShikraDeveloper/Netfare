@@ -102,6 +102,7 @@ export const MENU_GROUPS = [
       { section: 'journal', href: '#/journal', icon: 'journal', label: 'Journal', keywords: 'Manual entries · books' },
       { section: 'opening-balances', href: '#/opening-balances', icon: 'journal', label: 'Opening balances', keywords: 'Starting figures' },
       { section: 'accounts', href: '#/accounts', icon: 'accounts', label: 'Chart of accounts', keywords: 'All accounts · ledger' },
+      { section: 'fixed-assets', href: '#/fixed-assets', icon: 'bill', label: 'Fixed assets', keywords: 'Equipment · depreciation · phones' },
       { section: 'audit-logs', href: '#/audit-logs', icon: 'shield', label: 'Audit log', keywords: 'Who did what' },
     ],
     actions: [
@@ -157,6 +158,7 @@ export const SECTION_AREAS = {
   journal: ['books'],
   'opening-balances': ['books'],
   accounts: ['books'],
+  'fixed-assets': ['books'],
   'audit-logs': ['audit'],
 };
 

@@ -636,6 +636,15 @@ input[type="number"].input { font-variant-numeric: tabular-nums; }
 .line-row:last-child { border-bottom: none; }
 .line-row .input { height: 34px; font-size: 13px; }
 .line-amount { height: 34px; display: flex; align-items: center; justify-content: flex-end; font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 550; white-space: nowrap; }
+.plan-box { margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.plan-table { margin-top: 10px; }
+#plan-sum-row { margin-top: 8px; }
+#plan-sum-row.plan-off span { color: var(--red); }
+.plan-table .input { height: 32px; }
+.line-asset { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); }
+.line-asset[hidden] { display: none; }
+.line-asset label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.line-asset .asset-life { width: 70px; }
 .line-remove { height: 30px; width: 30px; margin-top: 2px; }
 .line-actions { display: flex; align-items: center; gap: 10px; padding: 9px 10px; }
 .line-total-live { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }

@@ -20,6 +20,22 @@ function lineRow(item, accounts) {
       <select class="input line-account" aria-label="Account">${accountOptions(accounts, item.account_id || (accounts[0] && accounts[0].id))}</select>
       <div class="line-amount">${fmtMoney(0)}</div>
       <button type="button" class="icon-btn danger line-remove" title="Remove line">${icon('x', 16)}</button>
+      ${accounts.some(isEquipment) ? assetFields(item) : ''}
+    </div>
+  `;
+}
+
+const isEquipment = (account) => account?.subtype === 'fixed_asset';
+
+// Equipment (1500) is spread over its life as a fixed asset; shown only
+// while the line's account is equipment.
+function assetFields(item) {
+  const years = item.asset_life_months ? item.asset_life_months / 12 : 3;
+  return `
+    <div class="line-asset" data-line-asset hidden>
+      <label>Life (years) <input class="input asset-life" type="number" min="0.1" max="50" step="any" value="${esc(years)}"></label>
+      <label>With <input class="input asset-holder" maxlength="120" placeholder="Staff name" value="${esc(item.asset_holder || '')}" autocomplete="off"></label>
+      <label>Serial / IMEI <input class="input asset-serial" maxlength="120" value="${esc(item.asset_serial || '')}" autocomplete="off"></label>
     </div>
   `;
 }
@@ -73,9 +89,13 @@ export function mountLineItems(root, { accounts, onTotals = () => {} }) {
     return Math.round(quantity * unit);
   }
 
+  const accountOf = (row) => accounts.find((account) => account.id === Number(row.querySelector('.line-account').value));
+
   function recalc() {
     let subtotal = 0;
     for (const row of rows()) {
+      const asset = row.querySelector('[data-line-asset]');
+      if (asset) asset.hidden = !isEquipment(accountOf(row));
       const amount = rowAmount(row);
       subtotal += amount;
       row.querySelector('.line-amount').textContent = fmtMoney(amount);
@@ -120,12 +140,20 @@ export function mountLineItems(root, { accounts, onTotals = () => {} }) {
 
   return {
     getItems() {
-      return rows().map((row) => ({
-        description: row.querySelector('.line-desc').value.trim(),
-        quantity: Number.parseFloat(row.querySelector('.line-qty').value) || 0,
-        unit_price_cents: toCents(row.querySelector('.line-price').value),
-        account_id: Number(row.querySelector('.line-account').value),
-      }));
+      return rows().map((row) => {
+        const item = {
+          description: row.querySelector('.line-desc').value.trim(),
+          quantity: Number.parseFloat(row.querySelector('.line-qty').value) || 0,
+          unit_price_cents: toCents(row.querySelector('.line-price').value),
+          account_id: Number(row.querySelector('.line-account').value),
+        };
+        if (isEquipment(accountOf(row))) {
+          item.asset_life_months = Math.round((Number.parseFloat(row.querySelector('.asset-life').value) || 0) * 12);
+          item.asset_holder = row.querySelector('.asset-holder').value.trim();
+          item.asset_serial = row.querySelector('.asset-serial').value.trim();
+        }
+        return item;
+      });
     },
     recalc,
     getTotals: recalc,

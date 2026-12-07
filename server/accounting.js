@@ -26,6 +26,8 @@ const SYSTEM_CODES = {
   SET_OFF: '1050',
   // An old security deposit given back by a supplier is received into it (named "Security deposit (old)").
   PREPAYMENTS: '1200',
+  ACCUMULATED_DEPRECIATION: '1590',
+  DEPRECIATION: '6800',
 };
 
 // SQL: is advance <alias> an old deposit given back (received into 1200)?
@@ -45,6 +47,7 @@ const CONTROL_ACCOUNT_CODES = new Set([
   SYSTEM_CODES.VISA_DEPOSITS,
   SYSTEM_CODES.CARD_CLEARING,
   SYSTEM_CODES.SET_OFF,
+  SYSTEM_CODES.ACCUMULATED_DEPRECIATION,
 ]);
 
 function getSettings(db) {

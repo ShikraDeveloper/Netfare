@@ -2067,6 +2067,41 @@ test('the month statement puts the summary and the month reports together, with 
   assertNoConsoleErrors();
 });
 
+test('equipment on a bill becomes a fixed asset, and a payment plan pays its first part on the day', async () => {
+  const accounts = await getJson(baseUrl, '/api/accounts');
+  const equipment = accounts.find((row) => row.code === '1500').id;
+  await openRoute('/bills?new=1');
+  const dialog = page.locator('[role="dialog"]');
+  await dialog.waitFor();
+  await dialog.locator('#bill-vendor').selectOption({ index: 1 });
+  const line = dialog.locator('[data-line]').first();
+  await line.locator('.line-desc').fill('E2E phone');
+  await line.locator('.line-price').fill('1182.49');
+  assert.equal(await line.locator('[data-line-asset]').isVisible(), false, 'asset fields only for equipment');
+  await line.locator('.line-account').selectOption(String(equipment));
+  await line.locator('.asset-holder').fill('E2E Staff');
+  await line.locator('.asset-serial').fill('IMEI-E2E');
+  await dialog.locator('#plan-on').check();
+  assert.equal(await dialog.locator('#plan-rows tr').count(), 6);
+  assert.equal(await dialog.locator('#plan-sum-row.plan-off').count(), 0, 'parts add up to the total');
+  await dialog.locator('#plan-reference').fill('Tamara E2E');
+  await dialog.locator('[data-submit]').click();
+  await page.waitForFunction(() => /^#\/bills\/\d+/.test(location.hash));
+  const id = Number(await page.evaluate(() => location.hash.split('/').pop()));
+  const bill = await getJson(baseUrl, `/api/bills/${id}`);
+  assert.equal(bill.plan.length, 6);
+  assert.equal(bill.plan[0].state, 'paid', 'the first part, due today, is recorded at once');
+  assert.match(bill.payments[0].reference, /Tamara E2E · installment 1 of 6/);
+  assert.equal(bill.assets.length, 1);
+
+  await openRoute(`/fixed-assets/${bill.assets[0].id}`);
+  assert.match(await page.locator('#view').innerText(), /E2E Staff/);
+  assert.equal(await page.locator('table[class="data"]').first().locator('tbody tr').count(), 36, 'three years of months');
+  await openRoute('/fixed-assets');
+  assert.ok(await page.locator(`#asset-body tr[data-id="${bill.assets[0].id}"]`).count());
+  assertNoConsoleErrors();
+});
+
 test('a quick expense is saved and paid in one step', async () => {
   await openRoute('/bills');
   await page.locator('#page-actions [data-action="quick-expense"]').click();
@@ -2554,6 +2589,7 @@ test('axe WCAG 2.1 AA audit is clean across light and dark themes', async () => 
     '/settings',
     '/reports/income-statement',
     '/reports/month-statement',
+    '/fixed-assets',
     '/reports/balance-sheet',
     '/reports/trial-balance',
     '/reports',

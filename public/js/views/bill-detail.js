@@ -269,7 +269,7 @@ export async function render(container, { params } = {}) {
             <tbody>
               ${bill.items.map((item) => `
                 <tr>
-                  <td>${esc(item.description)}<div class="cell-sub">${esc(item.account_name)}</div></td>
+                  <td>${esc(item.description)}<div class="cell-sub">${esc(item.account_name)}${assetLink(bill, item)}</div></td>
                   <td class="num">${fmtNumber(item.quantity)}</td>
                   <td class="num">${fmtMoney(item.unit_price_cents)}</td>
                   <td class="num amount">${fmtMoney(item.amount_cents)}</td>
@@ -296,6 +296,13 @@ export async function render(container, { params } = {}) {
 
     ${foldsHtml([
     foldHtml({ key: 'payments', title: 'Payments', count: bill.payments.length, body: paymentRows }),
+    bill.plan.length && foldHtml({
+      key: 'plan',
+      title: 'Payment plan',
+      count: bill.plan.length,
+      actions: `<span class="muted">${bill.plan[0].auto ? `Auto · ${esc(bill.plan[0].method)}${bill.plan[0].reference ? ` · ${esc(bill.plan[0].reference)}` : ''}` : 'By hand'}</span>`,
+      body: planHtml(bill.plan),
+    }),
     foldHtml({
       key: 'ledger',
       title: 'Ledger entry',
@@ -564,4 +571,22 @@ export async function render(container, { params } = {}) {
   });
 
   return () => {};
+}
+
+function assetLink(bill, item) {
+  const asset = bill.assets.find((row) => row.bill_item_id === item.id);
+  return asset ? ` · <a href="#/fixed-assets/${asset.id}">${esc(asset.number)}</a>` : '';
+}
+
+function planHtml(plan) {
+  return `<div class="table-wrap">
+    <table class="data"><caption class="sr-only">Payment plan</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Due</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Paid</th><th scope="col">Status</th></tr></thead>
+      <tbody>${plan.map((part) => `
+        <tr><td>${part.seq}</td><td>${esc(fmtDate(part.due_date))}</td><td class="num">${fmtMoney(part.amount_cents)}</td>
+          <td class="num">${part.paid_cents ? fmtMoney(part.paid_cents) : '—'}</td>
+          <td>${statusBadge(part.state)}${part.last_error && part.state !== 'paid' ? `<div class="cell-sub">${esc(part.last_error)}</div>` : ''}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
 }

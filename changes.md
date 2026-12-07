@@ -1594,6 +1594,20 @@ Badges were already pills. The logo is unchanged.
 
 **Checked:** new e2e test (five parts, net profit card = Profit or loss, sales card = revenue) and the route added to the axe light/dark check; printed from a copy of the books for 1–7 Dec 2026 (Sales 6,340.00, Gross profit 1,289.54, Expenses 178.97, Net profit 1,110.57; 6 pages); `npm run check` OK; 423 unit and 66 browser tests pass.
 
+### Fixed assets with monthly depreciation, and bill payment plans
+
+**Why:** The owner bought a phone on Tamara in 6 installments and asked "ye auto ho sakta hy manual na kerna paray ?", then "lakin ye record kesay rahay ga 3 sal bad b phone staff k pas hy ?", and said "Haan, bana do" to the mockup (3 years, installments, who has it).
+
+**What:**
+- A bill line on a fixed-asset account (1500 Equipment) takes Life, With and Serial / IMEI (`bill_items.asset_*`). Posting the bill makes a fixed asset `FA-YYYY-####` (`fixed_assets`, numbering kind `fixed_asset`).
+- New accounts 1590 Accumulated Depreciation (control account, no manual journals) and 6800 Depreciation Expense. Each month end posts Dr 6800 / Cr 1590 (`fixed_asset_depreciation`, one row per month, so a run never posts twice). `server/services/auto-posting.js` runs depreciation and installments at start, every 6 hours, after a bill with a plan or asset is saved, and on `POST /api/fixed-assets/run`; always the server's date.
+- Accounting → Fixed assets: list (In use, Fully depreciated, Disposed) and an asset page with the schedule, history, Give to another staff, Edit (life, serial, item) and Sold or broken (write off, or a gain to 4200).
+- New bill → Pay in installments (`bill_installments`): parts must add up to the total and be in date order; auto parts are recorded as bill payments on their own date, once (`auto_done`). The bill page shows each part as Paid, Part paid or Waiting.
+- Voiding a bill voids its assets and reverses their depreciation and sale today. Correcting a bill with an asset or plan is refused.
+- Rights: Fixed assets is in the Accounting (books) area; Suppliers and Reports users can read it.
+
+**Checked:** `npm run check` OK; `npm test` 428 pass (5 new in `test/fixed-assets.test.js`); `npm run test:e2e` 67 pass (new: equipment bill with plan → asset page with 36 months, first part paid the same day). On the demo server a phone bill dated 15 Aug with 6 auto parts showed 4 paid, 2 waiting, and 4 months of depreciation posted (131.40, book value 1,051.09).
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

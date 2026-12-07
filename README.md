@@ -392,6 +392,14 @@ A refundable security deposit taken for a visa is **not a sale**. It is the cust
 
 **Reports → Month statement** puts a month (or any period, default this month) in one printout: a summary page (sales, gross profit, expenses and net profit; sales by type and how they were paid; cash, bank and petty cash opening + in − out = closing), then **Profit or loss** for the period, **Financial position** and **Who owes us** at the end date, and the **Daily sales** report with every sale, each on its own page. The figures come from those reports, so they always agree.
 
+### Fixed assets and payment plans
+
+- **Equipment on a bill:** a line on **1500 Equipment** asks for **Life (years)** (3 by default), **With** (the staff member who has it) and **Serial / IMEI**. Posting the bill makes a fixed asset `FA-YYYY-####` (Accounting → **Fixed assets**).
+- **Depreciation** is straight line from the bill's month: at each month end Dr 6800 Depreciation Expense / Cr 1590 Accumulated Depreciation. It posts by itself when the app runs (at start and every 6 hours), for every month end that has passed, once. Each month takes what is left divided by the months left, so the book value ends at exactly zero.
+- On the asset page: **Give to another staff** and **Edit** (item, serial, life; a new life spreads what is left over the months left; it cannot be shorter than the months posted). Every change is in the History. After its life it stays "In use · fully depreciated" until **Sold or broken**: depreciation so far leaves 1590, the cost leaves 1500, what was not yet depreciated goes to 6800, and money received above the book value is a gain in 4200 Other Income.
+- **Pay in installments** (New bill): number of parts, first date, monthly dates and amounts (editable; they must add up to the total), paid from, method, reference. With **Record each payment on its date** the app records each part as a bill payment on its own date (reference "… · installment n of N"); a part already paid by hand is not paid again. The bill page shows the plan: Paid, Part paid or Waiting. A voided installment payment is not made again; record it by hand.
+- A bill with an asset or a plan is not corrected: void it (its depreciation and any sale are reversed today) and enter it again.
+
 ### Daily sales report (DSR)
 
 **Reports → Daily sales** is laid out like a travel counter's daily report, for one day (**Today**) or any period. Amounts are in AED; it prints on A4 landscape.

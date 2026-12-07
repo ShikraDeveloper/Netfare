@@ -787,6 +787,54 @@ CREATE TABLE IF NOT EXISTS reminder_dismissals (
 
 -- Questions typed into the help panel that found no answer, for the admin:
 -- what staff really ask decides which help is written next.
+-- Equipment bought on a bill line with a life: spread over its life, one
+-- entry on the last day of each month (Dr 6800 / Cr 1590).
+CREATE TABLE IF NOT EXISTS fixed_assets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  number TEXT NOT NULL UNIQUE,
+  bill_id INTEGER NOT NULL REFERENCES bills(id) ON DELETE RESTRICT,
+  bill_item_id INTEGER,
+  name TEXT NOT NULL,
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  cost_cents INTEGER NOT NULL,
+  start_month TEXT NOT NULL,
+  life_months INTEGER NOT NULL,
+  holder TEXT NOT NULL DEFAULT '',
+  serial TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'in_use' CHECK (status IN ('in_use', 'disposed', 'void')),
+  disposed_date TEXT,
+  disposal_cents INTEGER NOT NULL DEFAULT 0,
+  disposal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+  disposal_notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS fixed_asset_depreciation (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  asset_id INTEGER NOT NULL REFERENCES fixed_assets(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+  UNIQUE (asset_id, month)
+);
+
+-- A bill paid in parts (Tamara and the like): what is due when. A part is
+-- paid while the bill's payments cover it; auto parts are recorded on their
+-- date from the account given, once (auto_done).
+CREATE TABLE IF NOT EXISTS bill_installments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  bill_id INTEGER NOT NULL REFERENCES bills(id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL,
+  due_date TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  auto INTEGER NOT NULL DEFAULT 0 CHECK (auto IN (0, 1)),
+  payment_account_id INTEGER REFERENCES accounts(id) ON DELETE RESTRICT,
+  method TEXT NOT NULL DEFAULT 'Bank transfer',
+  reference TEXT NOT NULL DEFAULT '',
+  auto_done INTEGER NOT NULL DEFAULT 0 CHECK (auto_done IN (0, 1)),
+  last_error TEXT NOT NULL DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS help_questions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   question TEXT NOT NULL,

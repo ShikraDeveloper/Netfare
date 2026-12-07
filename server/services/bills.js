@@ -29,6 +29,8 @@ const { markCreated } = require('../created-by');
 const { assignPartyNumber } = require('../party-numbers');
 const chequeService = require('./cheques');
 const audit = require('./audit');
+const fixedAssets = require('./fixed-assets');
+const billPlans = require('./bill-plans');
 
 const billSelect = `
   SELECT b.*, v.name AS vendor_name, v.email AS vendor_email, v.address AS vendor_address,
@@ -155,6 +157,8 @@ function getBill(db, id) {
       FROM journal_entries e WHERE e.id = ?
     `).get(bill.journal_entry_id) || null;
   }
+  bill.plan = billPlans.planFor(db, bill);
+  bill.assets = db.prepare("SELECT id, number, name, status, bill_item_id FROM fixed_assets WHERE bill_id = ? AND status <> 'void' ORDER BY id").all(id);
   return serializeBill(bill);
 }
 
@@ -219,12 +223,19 @@ function normalizeItems(db, items, allowAccountIds = []) {
     if (!isPurchaseAccount(account) && !allowAccountIds.includes(account.id)) {
       throw bad(`${label}: choose an expense account or a valid non-cash asset`);
     }
+    // Equipment with a life becomes a fixed asset when the bill is posted.
+    const life = account.subtype === 'fixed_asset' && item.asset_life_months
+      ? Math.round(num(item.asset_life_months, `${label} life (months)`, { min: 1, max: 600 }))
+      : null;
     return {
       description,
       quantity,
       unit_price_cents: unitPrice,
       amount_cents: Math.round(quantity * unitPrice),
       account_id: account.id,
+      asset_life_months: life,
+      asset_holder: life ? optionalStr(item.asset_holder, `${label} with`, 120) : '',
+      asset_serial: life ? optionalStr(item.asset_serial, `${label} serial`, 120) : '',
     };
   });
 }
@@ -236,11 +247,13 @@ function computeTotals(items) {
 
 function insertItems(db, billId, items) {
   const insert = db.prepare(`
-    INSERT INTO bill_items (bill_id, description, quantity, unit_price_cents, amount_cents, account_id, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO bill_items (bill_id, description, quantity, unit_price_cents, amount_cents, account_id, sort_order,
+      asset_life_months, asset_holder, asset_serial)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   items.forEach((item, index) => {
-    insert.run(billId, item.description, item.quantity, item.unit_price_cents, item.amount_cents, item.account_id, index);
+    insert.run(billId, item.description, item.quantity, item.unit_price_cents, item.amount_cents, item.account_id, index,
+      item.asset_life_months ?? null, item.asset_holder || '', item.asset_serial || '');
   });
 }
 
@@ -310,7 +323,9 @@ function createBill(db, payload, { allowAccountIds = [] } = {}) {
       const bill = billRow(db, billId);
       const entryId = postBill(db, bill, vendor, items);
       db.prepare('UPDATE bills SET journal_entry_id = ?, updated_at = datetime(\'now\') WHERE id = ?').run(entryId, billId);
+      fixedAssets.createFromBill(db, billId);
     }
+    billPlans.savePlan(db, billRow(db, billId), payload.plan);
 
     return getBill(db, billId);
   })();
@@ -372,6 +387,7 @@ function finalizeBill(db, id) {
     db.prepare(`
       UPDATE bills SET status = 'received', journal_entry_id = ?, updated_at = datetime('now') WHERE id = ?
     `).run(entryId, id);
+    fixedAssets.createFromBill(db, id);
     return getBill(db, id);
   })();
 }
@@ -436,6 +452,7 @@ function voidBill(db, id, payload = {}, { fromWorkflow = false } = {}) {
     if (fresh.amount_paid_cents > 0 || fresh.credit_applied_cents > 0) {
       throw bad('Linked payments or supplier credits could not be fully reversed');
     }
+    fixedAssets.voidForBill(db, bill.id, remarks || `Voided with bill ${bill.number}`);
     if (fresh.status === 'received' && fresh.journal_entry_id) {
       reverseEntry(db, fresh.journal_entry_id, {
         entry_date: todayISO(),

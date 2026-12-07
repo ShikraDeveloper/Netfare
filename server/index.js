@@ -92,6 +92,7 @@ ready.then(() => {
   }
   console.log('');
   startAutoBackup(db);
+  require('./services/auto-posting').startAutoPosting(db);
 }, (error) => {
   if (require.main !== module) return;
   console.error(error.code === 'EADDRINUSE'

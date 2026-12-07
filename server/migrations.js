@@ -612,4 +612,10 @@ ensureColumn('settings', 'next_supplier_payment_number', 'INTEGER NOT NULL DEFAU
   }
 }
 
+// Fixed assets: a bill line for equipment carries its life, holder and serial.
+ensureColumn('bill_items', 'asset_life_months', 'INTEGER');
+ensureColumn('bill_items', 'asset_holder', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('bill_items', 'asset_serial', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('settings', 'next_fixed_asset_number', 'INTEGER NOT NULL DEFAULT 1');
+
 };

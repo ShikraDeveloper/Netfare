@@ -117,6 +117,12 @@ function allocateNumber(db, kind, dateStr) {
       next: settings.next_supplier_payment_number || 1,
       column: 'next_supplier_payment_number',
     },
+    fixed_asset: {
+      table: 'fixed_assets',
+      prefix: 'FA',
+      next: settings.next_fixed_asset_number || 1,
+      column: 'next_fixed_asset_number',
+    },
     portal_credit: {
       table: 'portal_credits',
       prefix: settings.portal_credit_prefix || 'PCR',

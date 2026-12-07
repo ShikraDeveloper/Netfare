@@ -14,6 +14,7 @@ module.exports = [
   ['1460', 'Refundable Deposits Paid', 'asset', 'current_asset', 'debit', 0, 1],
   ['1160', 'Deposits Due from Customers', 'asset', 'current_asset', 'debit', 0, 1],
   ['1500', 'Equipment', 'asset', 'fixed_asset', 'debit', 0, 0],
+  ['1590', 'Accumulated Depreciation', 'asset', 'fixed_asset', 'credit', 0, 1],
   ['2000', 'Trade Payables', 'liability', 'payable', 'credit', 0, 1],
   ['2100', 'Credit Card', 'liability', 'current_liability', 'credit', 0, 0],
   ['2400', 'Contract Liabilities (Customer Advances)', 'liability', 'current_liability', 'credit', 0, 1],
@@ -41,6 +42,7 @@ module.exports = [
   ['6400', 'Marketing', 'expense', 'operating_expense', 'debit', 0, 0],
   ['6500', 'Software & Subscriptions', 'expense', 'operating_expense', 'debit', 0, 0],
   ['6600', 'Travel & Meals', 'expense', 'operating_expense', 'debit', 0, 0],
+  ['6800', 'Depreciation Expense', 'expense', 'operating_expense', 'debit', 0, 1],
   ['6700', 'Bank Charges', 'expense', 'operating_expense', 'debit', 0, 0],
   // Fees the card gateway or payment-link provider keeps at the payout.
   ['6710', 'Card & Payment Link Fees', 'expense', 'operating_expense', 'debit', 0, 1],

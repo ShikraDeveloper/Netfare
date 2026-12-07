@@ -32,6 +32,7 @@ const LEFT_OUT = {
     'bill_items', // the document's own lines
     'compliance_logs', // history: which bill a compliance item generated
     'visa_deposit_events', // a deposit's bill is never corrected (refused); it is voided on the deposit card
+    'fixed_assets', 'bill_installments', // a bill with an asset or a payment plan is never corrected (refused); void and enter again
   ],
   credit_note_id: [
     'supplier_credit_items', // a supplier credit's own lines
