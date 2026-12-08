@@ -1730,6 +1730,17 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (new: a plan bill is current on the supplier statement before its next part; it fails without the fix); `npm run test:e2e` 67 pass.
 
+### Installment bills: past-date aging, Pay supplier order, clearer Change dates message
+
+**Why:** the owner said "Fix all" for the audit of the installment work.
+
+**What:**
+1. Reports → Aging for suppliers on a past date treats an installment bill as late from its first part not paid by that date (`billDueSql` over the payments to that date). On a copy of the books, Tamara BILL-2026-0126 showed 1,015.01 as 2 days late as of 7 Dec, though its next part is 7 Jan.
+2. Pay supplier lists and fills bills by the first unpaid part of an installment bill, not its stored due date (`supplier-payments.js` and `pay-supplier.js`). Wallet top-ups still pay bills in the old order.
+3. Change dates on a part the auto run recorded and whose payment was voided now says "was recorded by the auto run; pay it by hand", not "is paid".
+
+**Checked:** `npm run check`; `npm test` 435 pass (the plan tests now check past-date aging and the Pay supplier order; both fail without the fix); `npm run test:e2e` 67 pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

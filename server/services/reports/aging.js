@@ -37,8 +37,9 @@ function openDocuments(db, table, statusValue, partyTable, partyColumn, asOf, to
     ? `(SELECT COALESCE(SUM(r.amount_cents), 0) FROM refunds r
         WHERE r.invoice_id = d.id AND r.payment_id IS NOT NULL AND ${live('r', 'r.refund_date')})`
     : '0';
+  // A bill paid in parts is late from its first part not paid by that date.
   const rows = db.prepare(`
-    SELECT * FROM (
+    SELECT o.*${invoice ? '' : `, ${billDueSql('o')} AS late_from`} FROM (
       SELECT ${columns},
         (SELECT COALESCE(SUM(x.amount_cents), 0) FROM ${payments} x
           WHERE x.${paymentKey} = d.id AND ${live('x', 'x.payment_date')}) - ${refunded} AS amount_paid_cents,
@@ -49,11 +50,12 @@ function openDocuments(db, table, statusValue, partyTable, partyColumn, asOf, to
       WHERE d.status IN ('${statusValue}', 'void') AND d.${dateColumn} <= @asOf
         AND d.journal_entry_id IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM journal_entries v WHERE v.reversal_of_id = d.journal_entry_id AND v.entry_date <= @asOf)
-    )
+    ) o
     WHERE total_cents > amount_paid_cents + credit_applied_cents
     ORDER BY party_name, due_date
   `).all({ asOf });
-  return rows.map((row) => ({ ...row, balance_cents: row.total_cents - row.amount_paid_cents - row.credit_applied_cents }));
+  return rows.map(({ late_from: lateFrom, ...row }) => ({ ...row, due_date: lateFrom || row.due_date,
+    balance_cents: row.total_cents - row.amount_paid_cents - row.credit_applied_cents }));
 }
 
 function agingBuckets(db, table, statusValue, partyTable, partyColumn, partyName, asOf) {

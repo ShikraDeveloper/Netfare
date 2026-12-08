@@ -143,6 +143,9 @@ test('a payment plan must add up to the bill and pays itself on each date, once'
   assert.deepEqual(fresh.plan.map((part) => part.state), ['paid', 'paid', 'paid', 'waiting', 'waiting', 'waiting']);
   assert.match(fresh.payments[0].reference, /installment 1 of 6/);
   assert.equal(lateFrom(), '2026-05-10', 'three parts paid: late from part 4');
+  const pastAging = require('../server/services/reports/aging').apAging(db, '2026-04-15');
+  const row = pastAging.rows.flatMap((party) => party.invoices).find((doc) => doc.id === bill.id);
+  assert.equal(row.due_date, '2026-05-10', 'aging on a past date: late from the first part not paid by then');
 
   // Paid early by hand: the auto run only marks that part done.
   bills.recordBillPayment(db, bill.id, { amount_cents: 19_708 + 5_000, payment_date: '2026-04-20', payment_account_id: account('1010').id, method: 'Bank transfer' });
@@ -208,12 +211,20 @@ test('a plan\'s waiting parts can get new dates; paid ones keep theirs', () => {
 test('the supplier statement does not age a plan bill before its next part', () => {
   const { todayISO, addDays } = require('../server/util');
   const today = todayISO();
+  const shop = Number(db.prepare("INSERT INTO vendors (name) VALUES ('Bag shop')").run().lastInsertRowid);
   const bill = bills.createBill(db, {
-    vendor_id: vendorId, bill_date: addDays(today, -40), due_date: addDays(today, -40),
+    vendor_id: shop, bill_date: addDays(today, -40), due_date: addDays(today, -40),
     items: [{ description: 'Laptop bag', unit_price_cents: 20_000, account_id: account('6000').id }],
     plan: { installments: [{ due_date: addDays(today, 10), amount_cents: 10_000 }, { due_date: addDays(today, 40), amount_cents: 10_000 }] },
   });
-  const ageing = require('../server/services/statements').vendorStatement(db, vendorId, { from: addDays(today, -60), to: today }).ageing;
+  const ageing = require('../server/services/statements').vendorStatement(db, shop, { from: addDays(today, -60), to: today }).ageing;
   assert.equal(ageing.current, bill.total_cents);
   assert.equal(ageing.days_60, 0);
+
+  // Pay supplier fills the bill really due first, not the plan bill dated earlier.
+  const other = bills.createBill(db, { vendor_id: shop, bill_date: addDays(today, -20), due_date: addDays(today, -5),
+    items: [{ description: 'Rent', unit_price_cents: 5_000, account_id: account('6000').id }] });
+  require('../server/services/supplier-payments').paySupplier(db, { vendor_id: shop, amount_cents: 5_000, payment_account_id: account('1010').id });
+  assert.equal(bills.getBill(db, other.id).amount_paid_cents, 5_000);
+  assert.equal(bills.getBill(db, bill.id).amount_paid_cents, 0);
 });

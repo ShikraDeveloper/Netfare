@@ -14,6 +14,7 @@ const {
 const { allocateNumber } = require('./numbering');
 const { markCreated } = require('../created-by');
 const audit = require('./audit');
+const { billDueSql } = require('./bill-plans');
 
 /**
  * @param {any} db
@@ -38,10 +39,10 @@ function paySupplier(db, payload = {}, { setOff = false } = {}) {
     const charges = bankChargesCents(payload);
 
     const open = db.prepare(`
-      SELECT * FROM bills
-      WHERE vendor_id = ? AND status = 'received' AND bill_date <= ?
-        AND total_cents > amount_paid_cents + credit_applied_cents
-      ORDER BY COALESCE(due_date, bill_date), bill_date, id
+      SELECT b.* FROM bills b
+      WHERE b.vendor_id = ? AND b.status = 'received' AND b.bill_date <= ?
+        AND b.total_cents > b.amount_paid_cents + b.credit_applied_cents
+      ORDER BY ${billDueSql('b')}, b.bill_date, b.id
     `).all(vendor.id, date);
     const openById = new Map(open.map((bill) => [bill.id, bill]));
 

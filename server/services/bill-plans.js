@@ -81,7 +81,7 @@ function changeDates(db, billId, payload = {}) {
       const label = `Installment ${part.seq}`;
       const locked = part.state !== 'waiting' || part.auto_done;
       const due = locked ? part.due_date : dateISO(dates[index], `${label} date`);
-      if (locked && dates[index] && dates[index] !== part.due_date) throw bad(`${label} is paid; its date cannot change`);
+      if (locked && dates[index] && dates[index] !== part.due_date) throw bad(part.state === 'waiting' ? `${label} was recorded by the auto run; pay it by hand` : `${label} is paid; its date cannot change`);
       if (due < bill.bill_date) throw bad(`${label} cannot be before the bill date`);
       if (due < previous) throw bad(`${label} is before the one above it`);
       previous = due;

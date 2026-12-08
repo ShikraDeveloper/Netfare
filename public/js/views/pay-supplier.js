@@ -19,7 +19,7 @@ export async function openBills(vendorId) {
   const lines = new Map(statement.transactions.filter((row) => row.kind === 'bill').map((row) => [row.id, row]));
   return list
     .filter((bill) => bill.vendor_id === Number(vendorId) && bill.status === 'received' && bill.balance_cents > 0)
-    .sort((a, b) => (a.due_date || a.bill_date).localeCompare(b.due_date || b.bill_date) || a.bill_date.localeCompare(b.bill_date) || a.id - b.id)
+    .sort((a, b) => (a.late_from || a.due_date || a.bill_date).localeCompare(b.late_from || b.due_date || b.bill_date) || a.bill_date.localeCompare(b.bill_date) || a.id - b.id)
     .map((bill) => {
       const line = lines.get(bill.id);
       const what = line ? particulars(line, 'vendor').top.filter(Boolean).join(' · ') : '';
