@@ -56,6 +56,11 @@ test('a fixed bank debit is recorded as a paid bill on each due date, with no dr
   const { pendingList } = require('../server/services/reports/pending');
   const renewals = pendingList(db).groups.find((group) => group.key === 'compliance');
   assert.equal(renewals.items.filter((row) => row.sub.startsWith('Recurring bill')).length, 1, 'Things pending reminds to run due bills');
+  assert.match(renewals.items.find((row) => row.label === item.name).sub, /press Run due bills/);
+  const on = (today) => pendingList(db, null, { today }).groups.find((group) => group.key === 'compliance')?.items
+    .find((row) => row.label === item.name);
+  assert.match(on('2026-08-15').sub, /^Recurring bill · due 25 Aug/, 'inside its 14 reminder days, before it is due');
+  assert.equal(on('2026-08-01'), undefined, 'not before its reminder days');
   assert.equal(item.auto_create_bill, true, 'a fixed bank debit runs by itself');
   assert.equal(item.auto_debit_account_code, '1010');
 

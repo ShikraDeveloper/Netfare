@@ -1741,6 +1741,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (the plan tests now check past-date aging and the Pay supplier order; both fail without the fix); `npm run test:e2e` 67 pass.
 
+### Recurring bills remind inside their reminder days
+
+**Why:** "compliance ka reminder nai a raha 14 days select kiya to". Home's things pending showed a recurring bill only once it was due; only renewals and filings used the reminder days. Claude Subscriptions (due 14 Dec, 14 reminder days) did not show on 8 Dec.
+
+**What:** a recurring bill now shows in things pending inside its reminder days as "Recurring bill · due …"; once due it reads "Recurring bill · press Run due bills" as before.
+
+**Checked:** `npm run check`; `npm test` 435 pass (the bank debit test checks the reminder 10 days before, not 24 days before, and the Run due bills text once due; it fails without the fix); `npm run test:e2e` 67 pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

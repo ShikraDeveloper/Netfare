@@ -181,16 +181,16 @@ function drafts(db, today, allowed) {
   })));
 }
 
-// Recurring bills to run, and renewals or filings inside their reminder days.
+// Recurring bills, renewals and filings inside their reminder days, or due.
 function compliance(db, today) {
   return db.prepare(`
     SELECT name, kind, next_due_date, amount_cents, variable_amount, reminder_days
     FROM compliance_items
     WHERE status = 'active'
-      AND (next_due_date <= ? OR (kind <> 'recurring_bill' AND julianday(next_due_date) - julianday(?) <= reminder_days))
+      AND (next_due_date <= ? OR julianday(next_due_date) - julianday(?) <= reminder_days)
   `).all(today, today).map((row) => ({
     label: row.name,
-    sub: `${row.kind === 'recurring_bill' ? 'Recurring bill · press Run due bills' : row.kind === 'renewal' ? 'Renewal' : 'Filing'} · due ${nice(row.next_due_date)}`,
+    sub: `${row.kind === 'recurring_bill' ? (row.next_due_date <= today ? 'Recurring bill · press Run due bills' : 'Recurring bill') : row.kind === 'renewal' ? 'Renewal' : 'Filing'} · due ${nice(row.next_due_date)}`,
     cents: row.variable_amount ? null : row.amount_cents || null,
     ...due(row.next_due_date, today),
     href: '#/compliance',
