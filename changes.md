@@ -1765,6 +1765,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (the plan test checks the next part, what is left of a part paid in part, and two late parts); `npm run test:e2e` 67 pass; on a copy of the books Home shows To pay suppliers AED 203.00, "BILL-2026-0126 · due 1 Jan 2027 · installment 2 of 6".
 
+### Plan test: a clear message if the bill drops out of To pay
+
+**Why:** the owner said "Fix all" for the audit of the To pay installment change.
+
+**What:** the plan test checks that its bill is in the first 5 of To pay suppliers and says why if not, in place of a "Cannot read properties of undefined" error. Test only.
+
+**Checked:** `npm run check`; `npm test` 435 pass. No app code changed, so the browser tests were not run again.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
