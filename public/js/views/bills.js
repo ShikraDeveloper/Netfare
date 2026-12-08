@@ -44,7 +44,7 @@ function billRow(bill) {
           </div>
         </div>
       </td>
-      <td class="nowrap">${esc(fmtDate(bill.due_date))}</td>
+      <td class="nowrap">${esc(fmtDate(bill.late_from || bill.due_date))}</td>
       <td>${statusBadge(bill.status_display)}</td>
       <td class="num">${fmtMoney(bill.total_cents)}</td>
       <td class="num ${bill.balance_cents > 0 && bill.status_display !== 'void' ? 'amount-due' : 'muted'}">

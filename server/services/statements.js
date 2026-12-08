@@ -2,6 +2,7 @@
 
 const { dateISO, notFound, todayISO, maskPassport } = require('../util');
 const { oldDepositSql } = require('../accounting');
+const { billDueSql } = require('./bill-plans');
 
 function normalizeRange({ from, to } = {}) {
   let start = from ? dateISO(from, 'From date') : '';
@@ -658,8 +659,8 @@ function ageing(db, kind, partyId, asOf, closing) {
   const open = kind === 'customer'
     ? db.prepare(`SELECT due_date, total_cents - amount_paid_cents - credit_applied_cents AS due FROM invoices
         WHERE customer_id = ? AND status = 'sent' AND issue_date <= ? AND total_cents > amount_paid_cents + credit_applied_cents`).all(partyId, asOf)
-    : db.prepare(`SELECT due_date, total_cents - amount_paid_cents - credit_applied_cents AS due FROM bills
-        WHERE vendor_id = ? AND status = 'received' AND bill_date <= ? AND total_cents > amount_paid_cents + credit_applied_cents`).all(partyId, asOf);
+    : db.prepare(`SELECT ${billDueSql('b')} AS due_date, b.total_cents - b.amount_paid_cents - b.credit_applied_cents AS due FROM bills b
+        WHERE b.vendor_id = ? AND b.status = 'received' AND b.bill_date <= ? AND b.total_cents > b.amount_paid_cents + b.credit_applied_cents`).all(partyId, asOf);
   const buckets = { current: 0, days_30: 0, days_60: 0, days_90: 0, over_90: 0 };
   const day = (iso) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
   for (const row of open) {

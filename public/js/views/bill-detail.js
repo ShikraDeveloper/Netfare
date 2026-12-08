@@ -157,7 +157,7 @@ export async function render(container, { params } = {}) {
   }
   menu.push(`<a class="btn btn-ghost" href="#/audit-chain/bill/${id}">${icon('shield', 15)}<span>Audit chain</span></a>`);
   menu.push(`<a class="btn btn-ghost" href="#/bills"><span>All bills</span></a>`);
-  if (allowed.has('correct')) menu.push(`<button class="btn btn-ghost" data-action="correct-document">${icon('edit', 15)}<span>Correct</span></button>`);
+  if (allowed.has('correct') && !bill.plan.length && !bill.assets.length) menu.push(`<button class="btn btn-ghost" data-action="correct-document">${icon('edit', 15)}<span>Correct</span></button>`);
   if (allowed.has('void')) menu.push(`<button class="btn btn-danger-ghost" data-action="void"><span>Void</span></button>`);
   pageRecord(bill);
   setHeader({
@@ -236,7 +236,7 @@ export async function render(container, { params } = {}) {
             <div class="doc-status">${statusBadge(bill.status_display)}</div>
             <dl class="doc-meta-grid">
               <dt>Bill date</dt><dd>${esc(fmtDate(bill.bill_date))}</dd>
-              <dt>Due date</dt><dd>${esc(fmtDate(bill.due_date))}</dd>
+              <dt>Due date</dt><dd>${esc(fmtDate(bill.late_from || bill.due_date))}</dd>
               <dt>Amount due</dt><dd>${fmtMoney(bill.balance_cents)}</dd>
               ${bill.portal_name ? `<dt>Paid from</dt><dd><a href="#/portals/${bill.portal_id}">${esc(bill.portal_name)}</a></dd>` : ''}
               <dt>Supplier ref</dt><dd>${esc(bill.supplier_ref || '—')}${bill.status !== 'void' && can('suppliers', 'edit') ? ` <button type="button" class="icon-btn no-print" data-action="supplier-ref" aria-label="Set the supplier's reference">${icon('edit', 14)}</button>` : ''}</dd>
@@ -252,7 +252,7 @@ export async function render(container, { params } = {}) {
           </div>
           <div>
             <div class="doc-label">Notes</div>
-            <div class="doc-terms">${esc(bill.notes || `Payment due by ${fmtDate(bill.due_date, { long: true })}.`)}</div>
+            <div class="doc-terms">${esc(bill.notes || `Payment due by ${fmtDate(bill.late_from || bill.due_date, { long: true })}.`)}</div>
           </div>
         </div>
 

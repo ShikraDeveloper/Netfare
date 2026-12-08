@@ -204,3 +204,16 @@ test('a plan\'s waiting parts can get new dates; paid ones keep theirs', () => {
   plans.runInstallments(db, '2026-04-01');
   assert.equal(bills.getBill(db, bill.id).payments.at(-1).payment_date, '2026-04-01');
 });
+
+test('the supplier statement does not age a plan bill before its next part', () => {
+  const { todayISO, addDays } = require('../server/util');
+  const today = todayISO();
+  const bill = bills.createBill(db, {
+    vendor_id: vendorId, bill_date: addDays(today, -40), due_date: addDays(today, -40),
+    items: [{ description: 'Laptop bag', unit_price_cents: 20_000, account_id: account('6000').id }],
+    plan: { installments: [{ due_date: addDays(today, 10), amount_cents: 10_000 }, { due_date: addDays(today, 40), amount_cents: 10_000 }] },
+  });
+  const ageing = require('../server/services/statements').vendorStatement(db, vendorId, { from: addDays(today, -60), to: today }).ageing;
+  assert.equal(ageing.current, bill.total_cents);
+  assert.equal(ageing.days_60, 0);
+});

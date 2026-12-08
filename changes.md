@@ -1719,6 +1719,17 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** check OK, 434 unit (the plan dates test now tries a date in closed books), 67 e2e.
 
+### Installment bills audit fixes: statement ageing, Due date shown, no Correct
+
+**Why:** the owner said "Fix all" for the audit of the installment work.
+
+**What:**
+1. The supplier statement ageing uses `billDueSql`, so a bill in installments is not aged before its first part not yet paid (Tamara showed 1,015.01 as 1–30 days late).
+2. The Bills list Due column and the bill page (Due date, "Payment due by") show `late_from`, the first part not yet paid, in place of the stored due date.
+3. Correct is no longer in the More menu of a bill with a payment plan or a fixed asset (the server refused it anyway).
+
+**Checked:** `npm run check`; `npm test` 435 pass (new: a plan bill is current on the supplier statement before its next part; it fails without the fix); `npm run test:e2e` 67 pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
