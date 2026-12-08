@@ -229,6 +229,8 @@ function pendingList(db, user = null, { today = todayISO() } = {}) {
       count: items.length,
       cents: items.reduce((sum, item) => sum + (item.cents || 0), 0),
       oldest_days: items.length ? items[0].days : 0,
+      // Nothing late yet: how soon the first one is due.
+      due_in: items.length && !items[0].days ? items[0].due_in : undefined,
       over_30: items.filter((item) => item.days > 30).length,
       items: items.slice(0, ITEMS_SHOWN),
     };

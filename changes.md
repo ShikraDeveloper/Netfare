@@ -1749,6 +1749,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (the bank debit test checks the reminder 10 days before, not 24 days before, and the Run due bills text once due; it fails without the fix); `npm run test:e2e` 67 pass.
 
+### Things pending: a group with nothing late says "due in N days"
+
+**Why:** the owner said "Fix all" for the audit of the recurring bill reminder. The group head said "today" when every item was still to come (Claude Subscriptions, due 14 Dec, on 8 Dec).
+
+**What:** `pendingList` sends each group the soonest `due_in` when nothing in it is late, and the Home group badge shows "due in N days" from it.
+
+**Checked:** `npm run check`; `npm test` 435 pass (the bank debit test checks the group says due in 10 days; it fails without the fix); `npm run test:e2e` 67 pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

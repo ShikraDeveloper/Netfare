@@ -60,6 +60,7 @@ test('a fixed bank debit is recorded as a paid bill on each due date, with no dr
   const on = (today) => pendingList(db, null, { today }).groups.find((group) => group.key === 'compliance')?.items
     .find((row) => row.label === item.name);
   assert.match(on('2026-08-15').sub, /^Recurring bill · due 25 Aug/, 'inside its 14 reminder days, before it is due');
+  assert.equal(pendingList(db, null, { today: '2026-08-15' }).groups.find((group) => group.key === 'compliance').due_in, 10, 'the group says how soon');
   assert.equal(on('2026-08-01'), undefined, 'not before its reminder days');
   assert.equal(item.auto_create_bill, true, 'a fixed bank debit runs by itself');
   assert.equal(item.auto_debit_account_code, '1010');

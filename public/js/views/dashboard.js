@@ -247,7 +247,7 @@ function pendingHtml(pending) {
         <span class="pending-icon tone-${esc(group.tone)}">${icon(PENDING_ICONS[group.key] || 'file', 15)}</span>
         <span class="pending-name">${esc(group.label)}${group.cents ? `<small>${esc(fmtMoney(group.cents))}</small>` : ''}</span>
         <span class="pending-n">${group.count}</span>
-        ${ageBadge({ days: group.oldest_days })}
+        ${ageBadge({ days: group.oldest_days, due_in: group.due_in })}
         ${icon('chevron', 14)}
       </button>
       <div class="pending-items" id="pending-${esc(group.key)}" hidden>
