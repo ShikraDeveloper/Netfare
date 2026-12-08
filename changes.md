@@ -1781,6 +1781,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass; on a copy of the books BILL-2026-0126 shows "Next part AED 203.00 (2 of 6)".
 
+### Release 1.0.42 — 62541e7, tag v1.0.42
+
+**Why:** "Push aur release".
+
+**What:** DSR payment link fees and the 99 bank fee as Bank charges; installment bills late from their first unpaid part (bills list, bill page, Home, dashboard, aging, supplier statement, Pay supplier); Change dates on a payment plan; Next part on the bill page and in To pay suppliers; no Correct on plan or asset bills; recurring bill reminders inside their reminder days, "due in N days" on a group with nothing late. Release 1.0.37 deleted so 5 remain (its tag kept).
+
+**Checked:** clean worktree `npm run check`, `npm test` 435 pass, `npm run test:e2e` 67 pass; release run 48072840342 green (Windows, Mac, Publish); 4 assets; `releases/latest` is v1.0.42; `latest.json` says 1.0.42; "Smoke test passed" in both build logs.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
