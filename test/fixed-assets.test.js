@@ -152,6 +152,12 @@ test('a payment plan must add up to the bill and pays itself on each date, once'
   fresh = bills.getBill(db, bill.id);
   assert.deepEqual(fresh.plan.map((part) => part.state), ['paid', 'paid', 'paid', 'paid', 'part', 'waiting']);
   assert.equal(lateFrom(), '2026-06-10', 'part 5 only part paid');
+  const toPay = (today) => require('../server/services/reports/pending').pendingList(db, null, { today })
+    .groups.find((group) => group.key === 'pay').items.find((item) => item.href === `#/bills/${bill.id}`);
+  assert.equal(toPay('2026-06-01').cents, 19_708 - 5_000, 'To pay asks for what is left of the next part');
+  assert.match(toPay('2026-06-01').sub, /installment 5 of 6/);
+  assert.equal(toPay('2026-07-15').cents, 19_708 - 5_000 + 118_249 - 5 * 19_708, 'parts 5 and 6 both late');
+  assert.match(toPay('2026-07-15').sub, /installment 5, 6 of 6/);
   assert.equal(require('../server/accounting').billDisplayStatus({ ...fresh, late_from: lateFrom() }, '2026-06-01'), 'partial', 'not late before part 5');
   plans.runInstallments(db, '2026-05-10');
   fresh = bills.getBill(db, bill.id);

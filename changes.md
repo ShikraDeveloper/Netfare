@@ -1757,6 +1757,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (the bank debit test checks the group says due in 10 days; it fails without the fix); `npm run test:e2e` 67 pass.
 
+### To pay suppliers: an installment bill asks for its next part
+
+**Why:** "see yaha installment amount anni chaiye nichay dropdown ho to lakin full amount a rahi hy" (Home, things pending, To pay suppliers: Tamara showed 1,015.01).
+
+**What:** in things pending, a bill with a payment plan asks for the parts late by today, or else only its next part, with "installment N of M" in the line (Tamara: AED 203.00, installment 2 of 6). The group total adds these. The To pay card and the bill keep the whole balance.
+
+**Checked:** `npm run check`; `npm test` 435 pass (the plan test checks the next part, what is left of a part paid in part, and two late parts); `npm run test:e2e` 67 pass; on a copy of the books Home shows To pay suppliers AED 203.00, "BILL-2026-0126 · due 1 Jan 2027 · installment 2 of 6".
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

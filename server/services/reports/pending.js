@@ -10,7 +10,7 @@
 // the items) of areas they have a right to.
 
 const { todayISO } = require('../../util');
-const { billDueSql } = require('../bill-plans');
+const { billDueSql, planFor } = require('../bill-plans');
 const { parsePermissions } = require('../../permissions');
 const { SYSTEM_CODES, accountByCode } = require('../../accounting');
 const cardSettlements = require('../card-settlements');
@@ -68,13 +68,22 @@ function pay(db, today) {
     SELECT b.id, b.number, b.bill_date, ${billDueSql('b')} AS due_date, b.total_cents, b.amount_paid_cents, b.credit_applied_cents, v.name AS party
     FROM bills b JOIN vendors v ON v.id = b.vendor_id
     WHERE b.status = 'received' AND b.total_cents > b.amount_paid_cents + b.credit_applied_cents
-  `).all().map((row) => ({
-    label: row.party,
-    sub: `${row.number} · due ${nice(row.due_date || row.bill_date)}`,
-    cents: balance(row),
-    ...due(row.due_date || row.bill_date, today),
-    href: `#/bills/${row.id}`,
-  }));
+  `).all().map((row) => {
+    // A bill in installments asks for the parts late by today, or else the next part.
+    const plan = planFor(db, row);
+    const open = plan.filter((part) => part.state !== 'paid');
+    const late = open.filter((part) => part.due_date <= today);
+    const parts = late.length ? late : open.slice(0, 1);
+    const cents = parts.length ? parts.reduce((sum, part) => sum + part.amount_cents - part.paid_cents, 0) : balance(row);
+    const which = parts.length ? ` · installment ${parts.map((part) => part.seq).join(', ')} of ${plan.length}` : '';
+    return {
+      label: row.party,
+      sub: `${row.number} · due ${nice(row.due_date || row.bill_date)}${which}`,
+      cents,
+      ...due(row.due_date || row.bill_date, today),
+      href: `#/bills/${row.id}`,
+    };
+  });
 }
 
 // Card and payment link money still in 1030, waiting for the gateway payout.
