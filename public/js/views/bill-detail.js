@@ -160,6 +160,7 @@ export async function render(container, { params } = {}) {
   if (allowed.has('correct') && !bill.plan.length && !bill.assets.length) menu.push(`<button class="btn btn-ghost" data-action="correct-document">${icon('edit', 15)}<span>Correct</span></button>`);
   if (allowed.has('void')) menu.push(`<button class="btn btn-danger-ghost" data-action="void"><span>Void</span></button>`);
   pageRecord(bill);
+  const nextPart = bill.status === 'received' ? bill.plan.find((part) => part.state !== 'paid') : null;
   setHeader({
     title: bill.number,
     badge: statusBadge(bill.status_display),
@@ -238,6 +239,7 @@ export async function render(container, { params } = {}) {
               <dt>Bill date</dt><dd>${esc(fmtDate(bill.bill_date))}</dd>
               <dt>Due date</dt><dd>${esc(fmtDate(bill.late_from || bill.due_date))}</dd>
               <dt>Amount due</dt><dd>${fmtMoney(bill.balance_cents)}</dd>
+              ${nextPart ? `<dt>Next part</dt><dd>${fmtMoney(nextPart.amount_cents - nextPart.paid_cents)} (${nextPart.seq} of ${bill.plan.length})</dd>` : ''}
               ${bill.portal_name ? `<dt>Paid from</dt><dd><a href="#/portals/${bill.portal_id}">${esc(bill.portal_name)}</a></dd>` : ''}
               <dt>Supplier ref</dt><dd>${esc(bill.supplier_ref || '—')}${bill.status !== 'void' && can('suppliers', 'edit') ? ` <button type="button" class="icon-btn no-print" data-action="supplier-ref" aria-label="Set the supplier's reference">${icon('edit', 14)}</button>` : ''}</dd>
             </dl>

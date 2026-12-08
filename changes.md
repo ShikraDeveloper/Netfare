@@ -1773,6 +1773,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass. No app code changed, so the browser tests were not run again.
 
+### Bill page: Next part line for a bill in installments
+
+**Why:** the owner said "Fix all" for the audit: the bill page put the whole balance next to the next part's date ("Due date Jan 7, 2027 · Amount due AED 1,015.01").
+
+**What:** a received bill with a payment plan shows "Next part AED 203.00 (2 of 6)" under Amount due: what is left of its first part not paid.
+
+**Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass; on a copy of the books BILL-2026-0126 shows "Next part AED 203.00 (2 of 6)".
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
