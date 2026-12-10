@@ -226,7 +226,8 @@ function createBooking(db, payload) {
       optionalStr(payload.pnr, 'PNR / ticket number', 60),
       optionalStr(payload.notes, 'Notes', 2000),
       optionalStr(payload.invoice_notes, 'Invoice note', 2000),
-      bookingType(payload.booking_type),
+      // No type given (sample data, API): passengers mean Ticket, as the migration did for old bookings.
+      bookingType(payload.booking_type, saleItems.some((item) => item.passenger_name) ? 'ticket' : 'other'),
       ...serviceFor(payload),
       saleTotal,
       costItems.length ? itemTotals(costItems) : 0,

@@ -1850,6 +1850,16 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (cancellations test: the charges invoice is for Minahil Farooq; fails without the fix); `npm run test:e2e` 67 pass; the migration on a read-only copy of the real books (copy deleted); on demo data BK-2026-0011 shows "Service for Minahil Farooq, +971 56 858 8833".
 
+### Booking Type default without a type, and a stale comment
+
+**Why:** the owner said "Fix all" for the audit of the work since 1.0.42.
+
+**What:**
+1. A booking created without a type (sample data, the API) is Ticket when a line has a passenger, else Other, the same rule the migration used for old bookings. The form always sends a type, and an edit without one keeps the saved type.
+2. Removed a migrations comment that still said old bookings are Other.
+
+**Checked:** `npm run check`; `npm test` 435 pass (invoice layout test: a booking with passengers and no type is Ticket; fails without the fix); `npm run test:e2e` 67 pass.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

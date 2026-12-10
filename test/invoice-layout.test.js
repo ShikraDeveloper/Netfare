@@ -52,6 +52,7 @@ test('a booking with passengers prints as a ticket invoice with trip details and
   }).id);
   const invoice = invoiceService.getInvoice(db, booking.invoice_id);
   assert.equal(invoice.document_kind, 'ticket');
+  assert.equal(invoice.booking_type, 'ticket', 'no type given, passengers: Ticket');
   assert.equal(invoice.booking_number, booking.number);
   assert.equal(invoice.booking_pnr, 'LAY001');
   assert.equal(invoice.booking_destination, 'Dubai–London return');
@@ -78,7 +79,7 @@ test('a booking without passenger rows prints as a booking invoice', () => {
   const invoice = invoiceService.getInvoice(db, booking.invoice_id);
   assert.equal(invoice.document_kind, 'booking');
   assert.equal(invoice.booking_passenger_count, 0);
-  assert.equal(invoice.booking_type, 'other', 'no type given: Other, as old bookings');
+  assert.equal(invoice.booking_type, 'other', 'no type given and no passengers: Other');
 
   const hotel = bookingService.createBooking(db, {
     customer_id: customerId, booking_date: '2026-09-03', booking_type: 'hotel',

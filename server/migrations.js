@@ -162,7 +162,6 @@ ensureColumn('invoices', 'beneficiary_nationality', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_passport', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_phone', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_email', "TEXT NOT NULL DEFAULT ''");
-// What a booking sells; its invoice is headed by it. Old bookings are 'other'.
 // A booking for someone other than the customer (a walk-in); it goes onto the invoice's Service for.
 ensureColumn('bookings', 'service_for_name', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('bookings', 'service_for_phone', "TEXT NOT NULL DEFAULT ''");
