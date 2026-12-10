@@ -205,6 +205,7 @@ function partiesRightHtml(invoice, hasJobDetails) {
       <div class="doc-label">Trip</div>
       <div class="doc-party-name">${esc(invoice.booking_destination || invoice.booking_number || '—')}</div>
       <div class="doc-party-detail">${esc([dates, people].filter(Boolean).join(' · '))}${invoice.booking_number ? `\nBooking ${esc(invoice.booking_number)}` : ''}</div>
+      ${beneficiaryHtml(invoice).replace('class="doc-parties-right"', 'class="doc-beneficiary-sub"')}
     </div>`;
   }
   if (invoice.document_kind === 'visa') {

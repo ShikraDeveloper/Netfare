@@ -1815,6 +1815,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass; on demo data a Ticket booking with only a hotel line (INV-2026-0015) is headed "Booking invoice", and Share on INV-2026-0013 shows "Dear Waqas Anjum", WhatsApp +971 50 000 0000 and Email name@example.com. No unit test: both are in the browser view.
 
+### Booking Service for: name, phone and email of a walk-in
+
+**Why:** "booking me b walk in client ka option hy na ?", then after the mockup "Bana do".
+
+**What:** New booking has a Service for row under Customer: name, phone, email, empty when it is the customer (`bookings.service_for_name`, `service_for_phone`, `service_for_email`, migration; the phone is saved like a customer phone). When the booking posts its invoice (confirm or correct), a name makes the invoice "for someone else" with that name, phone and email. A booking invoice prints it under Trip, and Share on a Walk-in customer invoice goes to that person. A phone or email without a name is refused. Nationality and passport are left out (passenger names are on the lines; passports belong to visas).
+
+**Checked:** `npm run check`; `npm test` 435 pass (invoice layout test: a booking with Service for gives an invoice for Minahil Farooq, +971 56 858 8833, her email; no Service for stays the customer; a phone without a name is refused); `npm run test:e2e` 67 pass; on demo data BK-2026-0011 made from the form for the Walk-in customer, confirmed to INV-2026-0016: "Service for Minahil Farooq, +971 56 858 8833" under Trip, and Share shows "Dear Minahil Farooq" and her WhatsApp.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

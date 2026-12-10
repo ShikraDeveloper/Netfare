@@ -250,6 +250,22 @@ export function openBookingModal({ booking = null, correct = false, onSaved = ()
         </select>
       </div>
 
+      <div class="field full form-sec-title"><span>Service for <span class="form-sec-note">· leave empty when it is the customer</span></span></div>
+      <div class="field full form-row">
+        <div class="field">
+          <label for="bk-for-name">Name</label>
+          <input class="input" id="bk-for-name" name="service_for_name" maxlength="160" autocomplete="off" value="${esc(booking?.service_for_name || '')}" placeholder="Same as customer">
+        </div>
+        <div class="field">
+          <label for="bk-for-phone">Phone</label>
+          <input class="input" id="bk-for-phone" name="service_for_phone" maxlength="60" autocomplete="off" data-phone value="${esc(booking?.service_for_phone || '')}" placeholder="Optional">
+        </div>
+        <div class="field">
+          <label for="bk-for-email">Email</label>
+          <input class="input" id="bk-for-email" name="service_for_email" type="email" maxlength="200" autocomplete="off" value="${esc(booking?.service_for_email || '')}" placeholder="Optional">
+        </div>
+      </div>
+
       <div class="field full form-sec-title">Type</div>
       <div class="field full">
         ${segmentedHtml('booking-type', BOOKING_TYPES, booking?.booking_type || 'ticket')}
@@ -328,6 +344,9 @@ export function openBookingModal({ booking = null, correct = false, onSaved = ()
         notes: values.get('notes'),
         invoice_notes: values.get('invoice_notes'),
         booking_type: values.get('booking_type'),
+        service_for_name: values.get('service_for_name'),
+        service_for_phone: values.get('service_for_phone'),
+        service_for_email: values.get('service_for_email'),
         sale_items: sale,
         cost_items: cost,
       };

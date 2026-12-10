@@ -114,6 +114,7 @@ function postJobDocuments(db, {
   items,
   lineLabel = '',
   autoSettle = true,
+  serviceFor = null,
 }) {
   const { fkColumn, label } = jobConfig(sourceType);
   // Passenger rows print as "Dubai–London return · Emirates – Ali Khan".
@@ -137,6 +138,12 @@ function postJobDocuments(db, {
     notes: invoiceNotes || '',
     terms: invoiceTerms || '',
     status: 'sent',
+    ...(serviceFor?.name ? {
+      beneficiary_is_customer: false,
+      beneficiary_name: serviceFor.name,
+      beneficiary_phone: serviceFor.phone,
+      beneficiary_email: serviceFor.email,
+    } : {}),
     items: saleItems.map((item) => ({
       description: describe(item),
       quantity: item.quantity,

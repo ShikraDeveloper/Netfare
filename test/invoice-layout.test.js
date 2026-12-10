@@ -92,6 +92,21 @@ test('a booking without passenger rows prints as a booking invoice', () => {
     customer_id: customerId, booking_date: '2026-09-03', booking_type: 'passport',
     sale_items: [{ description: 'Passport renewal', quantity: 1, unit_price_cents: 47_400, account_id: account('4320').id }],
   }), /Choose the booking type/);
+
+  const walkIn = bookingService.confirmBooking(db, bookingService.createBooking(db, {
+    customer_id: customerId, booking_date: '2026-09-04', booking_type: 'other',
+    service_for_name: 'Minahil Farooq', service_for_phone: '0568588833', service_for_email: 'm@example.com',
+    sale_items: [{ description: 'Passport renewal', quantity: 1, unit_price_cents: 47_400, account_id: account('4320').id }],
+  }).id);
+  const walkInInvoice = invoiceService.getInvoice(db, walkIn.invoice_id);
+  assert.equal(Number(walkInInvoice.beneficiary_is_customer), 0, 'the booking is for someone else');
+  assert.deepEqual([walkInInvoice.beneficiary_name, walkInInvoice.beneficiary_phone, walkInInvoice.beneficiary_email],
+    ['Minahil Farooq', '+971 56 858 8833', 'm@example.com']);
+  assert.equal(Number(invoiceService.getInvoice(db, hotel.invoice_id ?? confirmed.invoice_id).beneficiary_is_customer), 1, 'no Service for: the customer');
+  assert.throws(() => bookingService.createBooking(db, {
+    customer_id: customerId, booking_date: '2026-09-04', service_for_phone: '0568588833',
+    sale_items: [{ description: 'Passport renewal', quantity: 1, unit_price_cents: 47_400, account_id: account('4320').id }],
+  }), /Enter the name/);
 });
 
 test('a visa prints as a visa invoice with its application and group number', () => {

@@ -962,6 +962,7 @@ body.modal-open { overflow: hidden; }
 .doc-deposit.is-settled .doc-deposit-dot.is-end, .doc-deposit.is-settled .doc-deposit-track { background: #1d9e75; }
 .doc-deposit-track { flex: 1; height: 2px; background: #dfe5ec; min-width: 30px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc-parties-right { text-align: right; }
+.doc-beneficiary-sub { margin-top: 10px; }
 .doc-passenger { font-weight: 600; }
 .doc-ref { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; }
 .doc-paid { margin-top: 10px; }
