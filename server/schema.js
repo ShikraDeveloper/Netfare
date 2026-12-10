@@ -237,6 +237,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   pnr TEXT NOT NULL DEFAULT '',
   notes TEXT NOT NULL DEFAULT '',
   invoice_notes TEXT NOT NULL DEFAULT '',
+  booking_type TEXT NOT NULL DEFAULT 'other',
   sale_total_cents INTEGER NOT NULL DEFAULT 0,
   cost_total_cents INTEGER NOT NULL DEFAULT 0,
   invoice_id INTEGER REFERENCES invoices(id) ON DELETE SET NULL,

@@ -132,7 +132,7 @@ function attachBookingDetails(db, invoice) {
   if (!invoice.booking_id) return invoice;
   const booking = db.prepare(`
     SELECT number AS booking_number, pnr AS booking_pnr, destination AS booking_destination,
-           travel_date AS booking_travel_date, return_date AS booking_return_date
+           travel_date AS booking_travel_date, return_date AS booking_return_date, booking_type
     FROM bookings WHERE id = ?
   `).get(invoice.booking_id);
   if (!booking) return invoice;

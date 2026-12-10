@@ -78,6 +78,20 @@ test('a booking without passenger rows prints as a booking invoice', () => {
   const invoice = invoiceService.getInvoice(db, booking.invoice_id);
   assert.equal(invoice.document_kind, 'booking');
   assert.equal(invoice.booking_passenger_count, 0);
+  assert.equal(invoice.booking_type, 'other', 'no type given: Other, as old bookings');
+
+  const hotel = bookingService.createBooking(db, {
+    customer_id: customerId, booking_date: '2026-09-03', booking_type: 'hotel',
+    sale_items: [{ description: 'Hotel 2 nights', quantity: 1, unit_price_cents: 50_000, account_id: account('4100').id }],
+  });
+  assert.equal(hotel.booking_type, 'hotel');
+  assert.equal(bookingService.updateBooking(db, hotel.id, { ...hotel, booking_type: undefined, sale_items: hotel.items.filter((item) => item.item_type === 'sale') }).booking_type, 'hotel', 'an edit without a type keeps it');
+  const confirmed = bookingService.confirmBooking(db, hotel.id);
+  assert.equal(invoiceService.getInvoice(db, confirmed.invoice_id).booking_type, 'hotel', 'the invoice knows the type for its heading');
+  assert.throws(() => bookingService.createBooking(db, {
+    customer_id: customerId, booking_date: '2026-09-03', booking_type: 'passport',
+    sale_items: [{ description: 'Passport renewal', quantity: 1, unit_price_cents: 47_400, account_id: account('4320').id }],
+  }), /Choose the booking type/);
 });
 
 test('a visa prints as a visa invoice with its application and group number', () => {

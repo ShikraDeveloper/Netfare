@@ -42,6 +42,9 @@ const DOCUMENT_TITLES = {
   cancellation: 'Cancellation invoice',
   service: 'Invoice',
 };
+// A booking with no passenger rows is headed by its type (Other stays "Booking invoice").
+const BOOKING_TITLES = { ticket: 'Ticket invoice', hotel: 'Hotel invoice', tour: 'Tour invoice', insurance: 'Travel insurance invoice' };
+const documentTitle = (invoice) => (invoice.document_kind === 'booking' && BOOKING_TITLES[invoice.booking_type]) || DOCUMENT_TITLES[invoice.document_kind] || 'Invoice';
 
 // Visa invoices always show who the visa is for; other documents linked to a
 // visa (cancellation charges) only when the applicant is not the customer.
@@ -258,7 +261,7 @@ function termsHtml(invoice, settings) {
 // Send the invoice from the user's own email or WhatsApp. Nothing is sent by
 // Netfare itself; the PDF is attached by printing to PDF first.
 function openShareModal(invoice, settings) {
-  const title = DOCUMENT_TITLES[invoice.document_kind] || 'Invoice';
+  const title = documentTitle(invoice);
   const message = invoiceMessage(invoice, {
     company: settings.company_name || '',
     companyPhone: settings.company_phone || '',
@@ -574,7 +577,7 @@ export async function render(container, { params } = {}) {
             </div>
           </div>
           <div class="doc-meta">
-            <div class="doc-kind" data-document-kind="${esc(invoice.document_kind || 'service')}">${esc(DOCUMENT_TITLES[invoice.document_kind] || 'Invoice')}</div>
+            <div class="doc-kind" data-document-kind="${esc(invoice.document_kind || 'service')}">${esc(documentTitle(invoice))}</div>
             <div class="doc-number">${esc(invoice.number)} ${statusBadge(invoice.status_display)}</div>
             <dl class="doc-dates"><dt>Issued</dt><dd>${esc(fmtDate(invoice.issue_date))}</dd><dt>Due</dt><dd>${esc(fmtDate(invoice.due_date))}</dd></dl>
           </div>

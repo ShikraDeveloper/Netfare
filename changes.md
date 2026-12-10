@@ -1797,6 +1797,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (the beneficiary test saves a phone and email and finds the invoice by phone; it fails without the change); `npm run test:e2e` 67 pass; on demo data INV-2026-0013 for Walk-in customer prints "Service for Waqas Anjum, +971 50 000 0000 · name@example.com", and the New invoice form shows Phone and Email.
 
+### Booking Type: the invoice heading of a booking without passengers
+
+**Why:** "passport renewal ka heading invoice pay while make booking waha k type list do jis me type of invoices ho right ?", then "passport renewal nai us ko other me hi daly gay wasay ak standard list banao" (list without Transport; Other accounts "Hum hud decide keray").
+
+**What:** New booking has a Type under Customer: Ticket (default), Hotel, Tour / package, Travel insurance, Other. It is saved on the booking (`bookings.booking_type`, migration, old bookings are Other) and kept by an edit or correction that does not send it. A booking with passenger rows still prints as Ticket invoice; one without prints Ticket / Hotel / Tour / Travel insurance invoice, or Booking invoice for Other. Accounts are not changed by the type.
+
+**Checked:** `npm run check`; `npm test` 435 pass (invoice layout test: no type is Other, Hotel is saved and kept by an edit, the invoice carries the type, an unknown type is refused; fails without the change); `npm run test:e2e` 67 pass; on demo data BK-2026-0009 (Travel insurance) confirmed to INV-2026-0014 headed "Travel insurance invoice", and the New booking form shows the Type list.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

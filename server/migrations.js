@@ -162,6 +162,8 @@ ensureColumn('invoices', 'beneficiary_nationality', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_passport', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_phone', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_email', "TEXT NOT NULL DEFAULT ''");
+// What a booking sells; its invoice is headed by it. Old bookings are 'other'.
+ensureColumn('bookings', 'booking_type', "TEXT NOT NULL DEFAULT 'other'");
 ensureColumn('bills', 'booking_id', 'INTEGER');
 ensureColumn('bills', 'visa_id', 'INTEGER');
 ensureColumn('bills', 'portal_id', 'INTEGER');

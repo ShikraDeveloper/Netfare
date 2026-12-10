@@ -33,9 +33,18 @@ import {
   toast,
   toCents,
   fmtEntryTime,
+  segmentedHtml,
 } from '../ui.js';
 
 const STATUS_OPTIONS = ['draft', 'confirmed', 'travelled', 'cancelled'];
+// What a booking sells; it heads the invoice when there are no passenger rows.
+const BOOKING_TYPES = [
+  { value: 'ticket', label: 'Ticket' },
+  { value: 'hotel', label: 'Hotel' },
+  { value: 'tour', label: 'Tour / package' },
+  { value: 'insurance', label: 'Travel insurance' },
+  { value: 'other', label: 'Other' },
+];
 
 // What a booking sold for, less refunds; after a cancellation, what was kept.
 function saleOf(booking) {
@@ -241,6 +250,12 @@ export function openBookingModal({ booking = null, correct = false, onSaved = ()
         </select>
       </div>
 
+      <div class="field full form-sec-title">Type</div>
+      <div class="field full">
+        ${segmentedHtml('booking-type', BOOKING_TYPES, booking?.booking_type || 'ticket')}
+        <input type="hidden" name="booking_type" value="${esc(booking?.booking_type || 'ticket')}">
+      </div>
+
       <div class="field full form-sec-title">Trip</div>
       <div class="field full form-row">
         <div class="field">
@@ -312,6 +327,7 @@ export function openBookingModal({ booking = null, correct = false, onSaved = ()
         pnr: values.get('pnr'),
         notes: values.get('notes'),
         invoice_notes: values.get('invoice_notes'),
+        booking_type: values.get('booking_type'),
         sale_items: sale,
         cost_items: cost,
       };
@@ -331,6 +347,10 @@ export function openBookingModal({ booking = null, correct = false, onSaved = ()
       bindCustomerHint(overlay.querySelector('#bk-customer'));
       if (!isEdit) bindDueDate(overlay.querySelector('#bk-customer'), overlay.querySelector('#bk-date'), overlay.querySelector('#bk-due'));
       overlay._bookingEditor = mountPassengerEditor(overlay);
+      overlay.querySelectorAll('[data-seg="booking-type"] [data-seg-value]').forEach((button) => button.addEventListener('click', () => {
+        overlay.querySelectorAll('[data-seg="booking-type"] [data-seg-value]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        overlay.querySelector('[name="booking_type"]').value = button.dataset.segValue;
+      }));
     },
   });
 

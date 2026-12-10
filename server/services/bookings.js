@@ -178,6 +178,13 @@ function listBookings(db, { status, search, from, to } = {}) {
   return serialized.filter((row) => row.status === status);
 }
 
+const BOOKING_TYPES = ['ticket', 'hotel', 'tour', 'insurance', 'other'];
+function bookingType(value, current = 'other') {
+  const type = value == null || value === '' ? current : String(value);
+  if (!BOOKING_TYPES.includes(type)) throw bad('Choose the booking type');
+  return type;
+}
+
 function createBooking(db, payload) {
   return db.transaction(() => {
     const customer = assertCustomer(db, payload.customer_id);
@@ -194,8 +201,8 @@ function createBooking(db, payload) {
     const number = allocateNumber(db, 'booking', bookingDate);
     const info = db.prepare(`
       INSERT INTO bookings (number, customer_id, booking_date, due_date, travel_date, return_date,
-        status, destination, pnr, notes, invoice_notes, sale_total_cents, cost_total_cents)
-      VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)
+        status, destination, pnr, notes, invoice_notes, booking_type, sale_total_cents, cost_total_cents)
+      VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)
     `).run(
       number,
       customer.id,
@@ -207,6 +214,7 @@ function createBooking(db, payload) {
       optionalStr(payload.pnr, 'PNR / ticket number', 60),
       optionalStr(payload.notes, 'Notes', 2000),
       optionalStr(payload.invoice_notes, 'Invoice note', 2000),
+      bookingType(payload.booking_type),
       saleTotal,
       costItems.length ? itemTotals(costItems) : 0,
     );
@@ -236,7 +244,7 @@ function writeBooking(db, existing, payload) {
 
   db.prepare(`
     UPDATE bookings SET customer_id = ?, booking_date = ?, due_date = ?, travel_date = ?,
-      return_date = ?, destination = ?, pnr = ?, notes = ?, invoice_notes = ?,
+      return_date = ?, destination = ?, pnr = ?, notes = ?, invoice_notes = ?, booking_type = ?,
       sale_total_cents = ?, cost_total_cents = ?, updated_at = datetime('now')
     WHERE id = ?
   `).run(
@@ -249,6 +257,7 @@ function writeBooking(db, existing, payload) {
     optionalStr(payload.pnr, 'PNR / ticket number', 60),
     optionalStr(payload.notes, 'Notes', 2000),
     optionalStr(payload.invoice_notes ?? existing.invoice_notes, 'Invoice note', 2000),
+    bookingType(payload.booking_type, existing.booking_type),
     saleTotal,
     itemTotals(costItems),
     id,
