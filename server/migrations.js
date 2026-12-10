@@ -163,7 +163,6 @@ ensureColumn('invoices', 'beneficiary_passport', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_phone', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_email', "TEXT NOT NULL DEFAULT ''");
 // What a booking sells; its invoice is headed by it. Old bookings are 'other'.
-ensureColumn('bookings', 'booking_type', "TEXT NOT NULL DEFAULT 'other'");
 // A booking for someone other than the customer (a walk-in); it goes onto the invoice's Service for.
 ensureColumn('bookings', 'service_for_name', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('bookings', 'service_for_phone', "TEXT NOT NULL DEFAULT ''");
@@ -419,6 +418,12 @@ ensureColumn('booking_items', 'portal_id', 'INTEGER');
 // A booking row is one passenger: its sale and cost lines share line_group,
 // and passenger_name builds the invoice line ("destination – passenger").
 ensureColumn('booking_items', 'passenger_name', "TEXT NOT NULL DEFAULT ''");
+// Old bookings with passenger rows were tickets; the rest stay Other. Runs once, when the column is added.
+if (!hasColumn('bookings', 'booking_type')) {
+  ensureColumn('bookings', 'booking_type', "TEXT NOT NULL DEFAULT 'other'");
+  db.exec(`UPDATE bookings SET booking_type = 'ticket' WHERE EXISTS (
+    SELECT 1 FROM booking_items bi WHERE bi.booking_id = bookings.id AND bi.passenger_name <> '')`);
+}
 ensureColumn('booking_items', 'line_group', 'INTEGER');
 ensureColumn('visa_items', 'passenger_name', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('visa_items', 'line_group', 'INTEGER');

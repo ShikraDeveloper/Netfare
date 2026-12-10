@@ -341,6 +341,7 @@ test('charges above the amount received create a cancellation invoice', () => {
   });
   payInvoice(job.invoice_id, 50_000);
   payBill(job.bills[0].id, 80_000);
+  db.prepare("UPDATE bookings SET service_for_name = 'Minahil Farooq', service_for_phone = '+971 56 858 8833' WHERE id = ?").run(job.id);
 
   const cancellation = cancellationService.cancelSource(db, {
     sourceType: 'booking',
@@ -361,6 +362,8 @@ test('charges above the amount received create a cancellation invoice', () => {
   assert.equal(cancellationInvoice.total_cents, 100_000);
   assert.equal(cancellationInvoice.status, 'sent');
   assert.equal(cancellationInvoice.balance_cents, 100_000);
+  assert.deepEqual([Number(cancellationInvoice.beneficiary_is_customer), cancellationInvoice.beneficiary_name, cancellationInvoice.beneficiary_phone],
+    [0, 'Minahil Farooq', '+971 56 858 8833'], "the booking's Service for is on the charges invoice");
   assert.equal(creditBalance('4330') - beforeFee, 150_000);
   assert.equal((creditBalance('4330') - beforeFee) - accountNet('5611'), 70_000);
   assertReconciled();

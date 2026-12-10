@@ -1839,6 +1839,17 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass; on demo data a search for "minahil" shows BK-2026-0011, "Walk-in customer, For Minahil Farooq".
 
+### Booking Type and Service for audit fixes
+
+**Why:** the owner said "Fix all" for the audit of the booking Type and Service for work.
+
+**What:**
+1. When the Type column is added, old bookings with passenger rows become Ticket; the rest stay Other (only once, in the migration). On a copy of the real books: 27 Ticket, 2 Other (BK-2026-0023 travel insurance, BK-2026-0029 passport renewal).
+2. The booking page shows Service for (name, phone, email) under the customer.
+3. A cancellation invoice (charges above what was paid) of a booking with Service for carries that person, so it prints and shares like the booking's own invoice.
+
+**Checked:** `npm run check`; `npm test` 435 pass (cancellations test: the charges invoice is for Minahil Farooq; fails without the fix); `npm run test:e2e` 67 pass; the migration on a read-only copy of the real books (copy deleted); on demo data BK-2026-0011 shows "Service for Minahil Farooq, +971 56 858 8833".
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

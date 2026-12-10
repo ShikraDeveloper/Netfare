@@ -316,6 +316,13 @@ function cancelSource(db, { sourceType, sourceId, payload = {} } = {}) {
         due_date: cancellationDate,
         status: 'sent',
         notes: `Cancellation charges for ${number}`,
+        // A walk-in booking's person, as on its first invoice.
+        ...(source.service_for_name ? {
+          beneficiary_is_customer: false,
+          beneficiary_name: source.service_for_name,
+          beneficiary_phone: source.service_for_phone,
+          beneficiary_email: source.service_for_email,
+        } : {}),
         items: [{
           description: `Cancellation charges — ${sourceType === 'booking' ? 'booking' : 'visa application'} ${source.number || sourceId}`,
           quantity: 1,

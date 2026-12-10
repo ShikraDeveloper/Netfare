@@ -262,6 +262,11 @@ export async function render(container, { params } = {}) {
             <div class="doc-label">Traveller / customer</div>
             <div class="doc-party-name">${esc(booking.customer_name)}</div>
             <div class="doc-party-detail">${esc([booking.customer_address, booking.customer_email, booking.customer_phone].filter(Boolean).join('\n'))}</div>
+            ${booking.service_for_name ? `<div class="doc-beneficiary-sub" data-service-for>
+              <div class="doc-label">Service for</div>
+              <div class="doc-party-name">${esc(booking.service_for_name)}</div>
+              <div class="doc-party-detail">${esc([booking.service_for_phone, booking.service_for_email].filter(Boolean).join(' · '))}</div>
+            </div>` : ''}
           </div>
           <div>
             <div class="doc-label">Itinerary</div>
