@@ -66,6 +66,7 @@ function bookingRow(booking) {
           ${avatar(booking.customer_name, 32)}
           <div class="party-info">
             <div class="cell-main">${esc(booking.customer_name)}</div>
+            ${booking.service_for_name ? `<div class="cell-sub">For ${esc(booking.service_for_name)}</div>` : ''}
             <div class="cell-sub">${esc(booking.destination || '—')}</div>
             ${booking.passenger_names ? `<div class="cell-sub">${esc(booking.passenger_names)}</div>` : ''}
           </div>
@@ -494,7 +495,7 @@ export async function render(container, { query } = {}) {
       if (typeSelect.value !== 'all' && booking.booking_type !== typeSelect.value) return false;
       if (!paidByMatches(booking.payment_methods, paidBySelect.value)) return false;
       if (!term) return true;
-      return [booking.number, booking.customer_name, booking.destination, booking.pnr, booking.status, booking.passenger_names]
+      return [booking.number, booking.customer_name, booking.service_for_name, booking.service_for_phone, booking.destination, booking.pnr, booking.status, booking.passenger_names]
         .some((value) => String(value || '').toLowerCase().includes(term));
     });
     countEl.textContent = `${filtered.length} shown`;

@@ -1831,6 +1831,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass (the axe check failed on the wider table until the scroll area was focusable); on demo data the filter Travel insurance shows 1 booking (BK-2026-0009), All types 11, and BK-2026-0009's page shows "Type: Travel insurance".
 
+### Bookings list: "For <name>" under the customer
+
+**Why:** "jesay walkin customer hy nichay name anna chaiye jis ki invoice hy".
+
+**What:** On the Bookings list a booking with Service for shows "For <name>" under the customer, as the Invoices list already does; the search finds the Service for name and phone. A booking without it shows the customer only, since its invoice is in the customer's name.
+
+**Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass; on demo data a search for "minahil" shows BK-2026-0011, "Walk-in customer, For Minahil Farooq".
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.
