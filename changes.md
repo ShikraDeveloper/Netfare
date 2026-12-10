@@ -1805,6 +1805,16 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (invoice layout test: no type is Other, Hotel is saved and kept by an edit, the invoice carries the type, an unknown type is refused; fails without the change); `npm run test:e2e` 67 pass; on demo data BK-2026-0009 (Travel insurance) confirmed to INV-2026-0014 headed "Travel insurance invoice", and the New booking form shows the Type list.
 
+### Booking Type and walk-in Share audit fixes
+
+**Why:** the owner said "Fix all" for the audit of the booking Type and Service for phone work.
+
+**What:**
+1. A booking with no passenger rows left on Type Ticket (the form's default) prints "Booking invoice" again, as before the Type; only Hotel, Tour and Travel insurance change the heading.
+2. Share on an invoice whose customer has no phone or email (Walk-in customer) and that is for someone else goes to that person: "Dear <name>", their WhatsApp number and their email. A customer with contact details is still the one the invoice goes to.
+
+**Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass; on demo data a Ticket booking with only a hotel line (INV-2026-0015) is headed "Booking invoice", and Share on INV-2026-0013 shows "Dear Waqas Anjum", WhatsApp +971 50 000 0000 and Email name@example.com. No unit test: both are in the browser view.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

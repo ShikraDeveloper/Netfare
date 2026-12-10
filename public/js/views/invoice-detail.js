@@ -42,8 +42,8 @@ const DOCUMENT_TITLES = {
   cancellation: 'Cancellation invoice',
   service: 'Invoice',
 };
-// A booking with no passenger rows is headed by its type (Other stays "Booking invoice").
-const BOOKING_TITLES = { ticket: 'Ticket invoice', hotel: 'Hotel invoice', tour: 'Tour invoice', insurance: 'Travel insurance invoice' };
+// A booking with no passenger rows is headed by its type; Ticket (the form's default) and Other stay "Booking invoice".
+const BOOKING_TITLES = { hotel: 'Hotel invoice', tour: 'Tour invoice', insurance: 'Travel insurance invoice' };
 const documentTitle = (invoice) => (invoice.document_kind === 'booking' && BOOKING_TITLES[invoice.booking_type]) || DOCUMENT_TITLES[invoice.document_kind] || 'Invoice';
 
 // Visa invoices always show who the visa is for; other documents linked to a
@@ -262,7 +262,12 @@ function termsHtml(invoice, settings) {
 // Netfare itself; the PDF is attached by printing to PDF first.
 function openShareModal(invoice, settings) {
   const title = documentTitle(invoice);
-  const message = invoiceMessage(invoice, {
+  // A walk-in customer has no phone or email: send to the person the invoice is for.
+  const toPerson = Number(invoice.beneficiary_is_customer) === 0 && !invoice.customer_phone && !invoice.customer_email;
+  const to = toPerson
+    ? { name: invoice.beneficiary_name, phone: invoice.beneficiary_phone, email: invoice.beneficiary_email }
+    : { name: invoice.customer_name, phone: invoice.customer_phone, email: invoice.customer_email };
+  const message = invoiceMessage({ ...invoice, customer_name: to.name }, {
     company: settings.company_name || '',
     companyPhone: settings.company_phone || '',
     title,
@@ -270,7 +275,7 @@ function openShareModal(invoice, settings) {
     date: (iso) => fmtDate(iso, { long: true }),
   });
   const subject = `${title} ${invoice.number}${settings.company_name ? ` from ${settings.company_name}` : ''}`;
-  const hasNumber = Boolean(whatsappNumber(invoice.customer_phone));
+  const hasNumber = Boolean(whatsappNumber(to.phone));
   // The desktop app makes the PDF and sends it with the message.
   const docs = window.netfareDocs;
   openModal({
@@ -284,8 +289,8 @@ function openShareModal(invoice, settings) {
       </div>
       ${docs ? `<div class="share-pdf" data-share-pdf>${icon('file', 16)}<span>${esc(invoice.number)}.pdf</span><span class="muted">goes with WhatsApp and Email</span></div>` : ''}
       <div class="share-actions">
-        <a class="btn btn-secondary" data-share="email" target="_blank" rel="noopener">${icon('mail', 15)}<span>Email${invoice.customer_email ? ` ${esc(invoice.customer_email)}` : ''}</span></a>
-        <a class="btn btn-secondary" data-share="whatsapp" target="_blank" rel="noopener">${icon('send', 15)}<span>WhatsApp${hasNumber ? ` ${esc(invoice.customer_phone)}` : ''}</span></a>
+        <a class="btn btn-secondary" data-share="email" target="_blank" rel="noopener">${icon('mail', 15)}<span>Email${to.email ? ` ${esc(to.email)}` : ''}</span></a>
+        <a class="btn btn-secondary" data-share="whatsapp" target="_blank" rel="noopener">${icon('send', 15)}<span>WhatsApp${hasNumber ? ` ${esc(to.phone)}` : ''}</span></a>
         <button type="button" class="btn btn-ghost" data-share="copy">Copy text</button>
         <button type="button" class="btn btn-ghost" data-share="pdf">${icon('print', 15)}<span>${docs ? 'Save PDF' : 'PDF'}</span></button>
       </div>
@@ -295,8 +300,8 @@ function openShareModal(invoice, settings) {
       const email = overlay.querySelector('[data-share="email"]');
       const whatsapp = overlay.querySelector('[data-share="whatsapp"]');
       const update = () => {
-        email.href = mailtoUrl(invoice.customer_email, subject, text.value);
-        whatsapp.href = whatsappUrl(invoice.customer_phone, text.value);
+        email.href = mailtoUrl(to.email, subject, text.value);
+        whatsapp.href = whatsappUrl(to.phone, text.value);
       };
       text.addEventListener('input', update);
       update();
