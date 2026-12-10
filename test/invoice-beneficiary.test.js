@@ -61,8 +61,13 @@ test('an invoice for someone else needs the person’s name and keeps the custom
     beneficiary_name: 'Sara Ahmed',
     beneficiary_nationality: 'Pakistani',
     beneficiary_passport: 'AB1234567',
+    beneficiary_phone: '050 123 4567',
+    beneficiary_email: 'sara@example.com',
   }));
   assert.equal(invoice.customer_id, customerId, 'billed to the paying customer');
+  assert.equal(invoice.beneficiary_phone, '+971 50 123 4567', 'a walk-in phone is kept like a customer phone');
+  assert.equal(invoice.beneficiary_email, 'sara@example.com');
+  assert.deepEqual(invoiceService.listInvoices(db, { search: '50 123 4567' }).map((row) => row.id), [invoice.id], 'search finds the phone');
   assert.equal(invoice.beneficiary_is_customer, 0);
   assert.equal(invoice.beneficiary_name, 'Sara Ahmed');
   assert.equal(invoice.beneficiary_nationality, 'Pakistani');

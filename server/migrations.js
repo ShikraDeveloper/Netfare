@@ -160,6 +160,8 @@ ensureColumn('invoices', 'beneficiary_is_customer', 'INTEGER NOT NULL DEFAULT 1'
 ensureColumn('invoices', 'beneficiary_name', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_nationality', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('invoices', 'beneficiary_passport', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('invoices', 'beneficiary_phone', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('invoices', 'beneficiary_email', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('bills', 'booking_id', 'INTEGER');
 ensureColumn('bills', 'visa_id', 'INTEGER');
 ensureColumn('bills', 'portal_id', 'INTEGER');

@@ -101,6 +101,7 @@ function beneficiaryHtml(invoice) {
       <div class="doc-label">Service for</div>
       <div class="doc-party-name">${esc(name)}</div>
       ${details.length ? `<div class="doc-party-detail">${esc(details.join(' · '))}</div>` : ''}
+      ${invoice.beneficiary_phone || invoice.beneficiary_email ? `<div class="doc-party-detail">${esc([invoice.beneficiary_phone, invoice.beneficiary_email].filter(Boolean).join(' · '))}</div>` : ''}
     </div>
   `;
 }

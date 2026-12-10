@@ -168,7 +168,7 @@ export async function render(container, { query } = {}) {
       if (!matchesStatus) return false;
       if (!paidByMatches(invoice.payment_methods, paidBySelect.value)) return false;
       if (!term) return true;
-      return [invoice.number, invoice.customer_name, invoice.customer_email, invoice.notes, invoice.status_display, invoice.beneficiary_name]
+      return [invoice.number, invoice.customer_name, invoice.customer_email, invoice.notes, invoice.status_display, invoice.beneficiary_name, invoice.beneficiary_phone]
         .some((value) => String(value || '').toLowerCase().includes(term));
     });
 
@@ -301,6 +301,16 @@ export function openInvoiceModal({ invoice = null, correct = false, onSaved = ()
           <input class="input" id="invoice-beneficiary-passport" name="beneficiary_passport" maxlength="60" autocomplete="off"
             value="${esc(invoice?.beneficiary_passport || '')}" placeholder="Optional">
         </div>
+        <div class="field" data-beneficiary-field ${forSomeoneElse ? '' : 'hidden'}>
+          <label for="invoice-beneficiary-phone">Phone</label>
+          <input class="input" id="invoice-beneficiary-phone" name="beneficiary_phone" maxlength="60" autocomplete="off" data-phone
+            value="${esc(invoice?.beneficiary_phone || '')}" placeholder="Optional">
+        </div>
+        <div class="field" data-beneficiary-field ${forSomeoneElse ? '' : 'hidden'}>
+          <label for="invoice-beneficiary-email">Email</label>
+          <input class="input" id="invoice-beneficiary-email" name="beneficiary_email" type="email" maxlength="200" autocomplete="off"
+            value="${esc(invoice?.beneficiary_email || '')}" placeholder="Optional">
+        </div>
       </div>
 
       <div class="field full form-sec-title">Services</div>
@@ -402,6 +412,8 @@ export function openInvoiceModal({ invoice = null, correct = false, onSaved = ()
         payload.beneficiary_name = traveller;
         payload.beneficiary_nationality = values.get('beneficiary_nationality');
         payload.beneficiary_passport = values.get('beneficiary_passport');
+        payload.beneficiary_phone = values.get('beneficiary_phone');
+        payload.beneficiary_email = values.get('beneficiary_email');
       }
       if (correct) {
         delete payload.status;

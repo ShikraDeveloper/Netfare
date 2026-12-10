@@ -1789,6 +1789,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** clean worktree `npm run check`, `npm test` 435 pass, `npm run test:e2e` 67 pass; release run 48072840342 green (Windows, Mac, Publish); 4 assets; `releases/latest` is v1.0.42; `latest.json` says 1.0.42; "Smoke test passed" in both build logs.
 
+### Invoice Service for: phone and email
+
+**Why:** "mere khiyal se invoice me ak or model anna chaiye jis me hum direct invoice bana sky without customer banaye ?", then "walkin customer bana lo lakin har walkin ka phone email record etc ?" and "Bana do" on the mockup.
+
+**What:** the Service for part of the invoice form has Phone and Email (optional, beside Name, Nationality and Passport). The phone is saved like a customer phone (+971 50 …). Both print under the person's name on the invoice; the invoices search finds the phone; Correct keeps them. New columns `invoices.beneficiary_phone` and `beneficiary_email` (migration adds them, empty for old invoices). No new invoice kind: a walk-in is billed to a "Walk-in customer" that the owner makes in the app.
+
+**Checked:** `npm run check`; `npm test` 435 pass (the beneficiary test saves a phone and email and finds the invoice by phone; it fails without the change); `npm run test:e2e` 67 pass; on demo data INV-2026-0013 for Walk-in customer prints "Service for Waqas Anjum, +971 50 000 0000 · name@example.com", and the New invoice form shows Phone and Email.
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

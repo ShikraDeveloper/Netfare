@@ -263,7 +263,7 @@ const DOCUMENTS = {
     label: 'invoice',
     party: 'customer_id',
     date: 'issue_date',
-    fields: ['customer_id', 'issue_date', 'due_date', 'notes', 'terms', 'beneficiary_is_customer', 'beneficiary_name', 'beneficiary_nationality', 'beneficiary_passport'],
+    fields: ['customer_id', 'issue_date', 'due_date', 'notes', 'terms', 'beneficiary_is_customer', 'beneficiary_name', 'beneficiary_nationality', 'beneficiary_passport', 'beneficiary_phone', 'beneficiary_email'],
     items: 'invoice_items',
     post: (db, values) => require('./invoices').createInvoice(db, { ...values, status: 'sent' }),
     get: (db, id) => require('./invoices').getInvoice(db, id),

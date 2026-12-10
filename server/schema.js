@@ -115,6 +115,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   beneficiary_name TEXT NOT NULL DEFAULT '',
   beneficiary_nationality TEXT NOT NULL DEFAULT '',
   beneficiary_passport TEXT NOT NULL DEFAULT '',
+  beneficiary_phone TEXT NOT NULL DEFAULT '',
+  beneficiary_email TEXT NOT NULL DEFAULT '',
   journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))

@@ -14,6 +14,7 @@ const {
   isTruthy,
   notFuture,
 } = require('../util');
+const { normalizePhone } = require('../phone');
 const workflows = require('../workflows');
 const {
   systemAccount,
@@ -58,7 +59,7 @@ function normalizeBeneficiary(payload, existing = {}) {
     ? isTruthy(payload.beneficiary_is_customer)
     : existing.beneficiary_is_customer !== 0;
   if (forCustomer) {
-    return { isCustomer: 1, name: '', nationality: '', passport: '' };
+    return { isCustomer: 1, name: '', nationality: '', passport: '', phone: '', email: '' };
   }
   const pick = (key) => (has(key) ? payload[key] : existing[key]);
   const name = optionalStr(pick('beneficiary_name'), 'Name of the person', 160);
@@ -68,6 +69,8 @@ function normalizeBeneficiary(payload, existing = {}) {
     name,
     nationality: optionalStr(pick('beneficiary_nationality'), 'Nationality', 80),
     passport: optionalStr(pick('beneficiary_passport'), 'Passport number', 60),
+    phone: normalizePhone(optionalStr(pick('beneficiary_phone'), 'Phone', 60)),
+    email: optionalStr(pick('beneficiary_email'), 'Email', 200),
   };
 }
 
@@ -184,6 +187,8 @@ function documentKind(invoice) {
  * @property {string} beneficiary_name
  * @property {string} beneficiary_nationality
  * @property {string} beneficiary_passport
+ * @property {string} beneficiary_phone
+ * @property {string} beneficiary_email
  * @property {number|null} journal_entry_id
  * @property {string} created_at
  * @property {string} updated_at
@@ -310,9 +315,9 @@ function listInvoices(db, { status, search, from, to } = {}) {
     params.push(dateISO(to, 'To date'));
   }
   if (search) {
-    clauses.push('(i.number LIKE ? OR c.name LIKE ? OR i.notes LIKE ? OR i.beneficiary_name LIKE ?)');
+    clauses.push('(i.number LIKE ? OR c.name LIKE ? OR i.notes LIKE ? OR i.beneficiary_name LIKE ? OR i.beneficiary_phone LIKE ?)');
     const term = `%${String(search).trim()}%`;
-    params.push(term, term, term, term);
+    params.push(term, term, term, term, term);
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const rows = db.prepare(`${invoiceSelect} ${where} ORDER BY i.issue_date DESC, i.id DESC`).all(...params);
@@ -462,8 +467,8 @@ function createInvoice(db, payload, options = {}) {
     const info = db.prepare(`
       INSERT INTO invoices (number, customer_id, issue_date, due_date, status, notes, terms,
         subtotal_cents, total_cents, amount_paid_cents,
-        beneficiary_is_customer, beneficiary_name, beneficiary_nationality, beneficiary_passport)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+        beneficiary_is_customer, beneficiary_name, beneficiary_nationality, beneficiary_passport, beneficiary_phone, beneficiary_email)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
     `).run(
       number,
       customer.id,
@@ -478,6 +483,8 @@ function createInvoice(db, payload, options = {}) {
       beneficiary.name,
       beneficiary.nationality,
       beneficiary.passport,
+      beneficiary.phone,
+      beneficiary.email,
     );
     const invoiceId = Number(info.lastInsertRowid);
     markCreated(db, 'invoices', invoiceId);
@@ -512,7 +519,7 @@ function updateInvoice(db, id, payload) {
       UPDATE invoices SET customer_id = ?, issue_date = ?, due_date = ?, notes = ?, terms = ?,
         subtotal_cents = ?, total_cents = ?,
         beneficiary_is_customer = ?, beneficiary_name = ?, beneficiary_nationality = ?, beneficiary_passport = ?,
-        updated_at = datetime('now')
+        beneficiary_phone = ?, beneficiary_email = ?, updated_at = datetime('now')
       WHERE id = ?
     `).run(
       customer.id,
@@ -526,6 +533,8 @@ function updateInvoice(db, id, payload) {
       beneficiary.name,
       beneficiary.nationality,
       beneficiary.passport,
+      beneficiary.phone,
+      beneficiary.email,
       id,
     );
     db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(id);
