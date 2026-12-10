@@ -24,7 +24,7 @@ import {
   internalNotesHtml,
 } from '../ui.js';
 import { bindCorrections, correctButtonHtml } from '../corrections.js';
-import { openBookingModal } from './bookings.js';
+import { bookingTypeLabel, openBookingModal } from './bookings.js';
 import { openCancellationModal } from './cancellation-modal.js';
 import { attachmentSection, bindAttachmentSection, loadAttachments } from '../attachments.js';
 import { bindRefunds, refundsCardHtml } from './job-refunds.js';
@@ -248,6 +248,7 @@ export async function render(container, { params } = {}) {
             <div class="doc-number">${esc(booking.number)}</div>
             <div class="doc-status">${statusBadge(booking.status_display || booking.status)}</div>
             <dl class="doc-meta-grid">
+              <dt>Type</dt><dd>${esc(bookingTypeLabel(booking.booking_type))}</dd>
               <dt>Booking date</dt><dd>${esc(fmtDate(booking.booking_date))}</dd>
               <dt>Travel date</dt><dd>${booking.travel_date ? esc(fmtDate(booking.travel_date)) : '—'}</dd>
               <dt>Return date</dt><dd>${booking.return_date ? esc(fmtDate(booking.return_date)) : '—'}</dd>

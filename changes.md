@@ -1823,6 +1823,14 @@ On the real books November is unchanged: Payment link fees 607.41, Bank charges 
 
 **Checked:** `npm run check`; `npm test` 435 pass (invoice layout test: a booking with Service for gives an invoice for Minahil Farooq, +971 56 858 8833, her email; no Service for stays the customer; a phone without a name is refused); `npm run test:e2e` 67 pass; on demo data BK-2026-0011 made from the form for the Walk-in customer, confirmed to INV-2026-0016: "Service for Minahil Farooq, +971 56 858 8833" under Trip, and Share shows "Dear Minahil Farooq" and her WhatsApp.
 
+### Booking Type on the Bookings list and the booking page
+
+**Why:** "yaha b booking type add kero", and for where: "Dono" (list and booking page).
+
+**What:** The Bookings list has a Type column (Ticket, Hotel, Tour / package, Travel insurance, Other) after Customer and a type filter ("All types") next to the status filter. The booking page shows Type first in its details. The wider table scrolls by keyboard too (`tabindex`, as other wide tables), which the accessibility check asked for.
+
+**Checked:** `npm run check`; `npm test` 435 pass; `npm run test:e2e` 67 pass (the axe check failed on the wider table until the scroll area was focusable); on demo data the filter Travel insurance shows 1 booking (BK-2026-0009), All types 11, and BK-2026-0009's page shows "Type: Travel insurance".
+
 ### Next session
 
 1. Read `AGENTS.md` first: rules, owner's way of working, commands, release steps, where things stand and open items.

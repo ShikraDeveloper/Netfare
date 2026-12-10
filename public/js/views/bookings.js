@@ -45,6 +45,7 @@ const BOOKING_TYPES = [
   { value: 'insurance', label: 'Travel insurance' },
   { value: 'other', label: 'Other' },
 ];
+export const bookingTypeLabel = (type) => BOOKING_TYPES.find((option) => option.value === type)?.label || 'Other';
 
 // What a booking sold for, less refunds; after a cancellation, what was kept.
 function saleOf(booking) {
@@ -70,6 +71,7 @@ function bookingRow(booking) {
           </div>
         </div>
       </td>
+      <td class="nowrap">${esc(bookingTypeLabel(booking.booking_type))}</td>
       <td class="nowrap">${booking.travel_date ? esc(fmtDate(booking.travel_date)) : '—'}</td>
       <td>${statusBadge(booking.status_display || booking.status)}</td>
       <td data-payment-status>${paymentBadge(booking)}</td>
@@ -414,18 +416,23 @@ export async function render(container, { query } = {}) {
         <option value="travelled">Travelled</option>
         <option value="cancelled">Cancelled</option>
       </select>
+      <select class="input" id="booking-type" aria-label="Filter bookings by type" style="max-width:170px">
+        <option value="all">All types</option>
+        ${BOOKING_TYPES.map((option) => `<option value="${option.value}">${esc(option.label)}</option>`).join('')}
+      </select>
       ${paidByHtml('booking-paid-by', 'Filter bookings by how they were paid')}
       ${dateRangeHtml({ label: 'Booking date' })}
       <div class="spacer"></div>
       <span class="muted" id="booking-count" style="font-size:12px"></span>
     </div>
     <div class="card">
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" aria-label="Bookings">
         <table class="data cards-sm"><caption class="sr-only">Bookings</caption>
           <thead>
             <tr>
               <th scope="col">Booking</th>
               <th scope="col">Customer</th>
+              <th scope="col">Type</th>
               <th scope="col">Travel</th>
               <th scope="col">Status</th>
               <th scope="col">Payment</th>
@@ -445,6 +452,7 @@ export async function render(container, { query } = {}) {
 
   const searchInput = container.querySelector('#booking-search');
   const statusSelect = container.querySelector('#booking-status');
+  const typeSelect = container.querySelector('#booking-type');
   const body = container.querySelector('#booking-body');
   const countEl = container.querySelector('#booking-count');
   const paidBySelect = container.querySelector('#booking-paid-by');
@@ -460,7 +468,7 @@ export async function render(container, { query } = {}) {
     const start = (page - 1) * pageSize;
     const rows = filtered.slice(start, start + pageSize);
     if (!rows.length) {
-      body.innerHTML = `<tr><td colspan="9">${emptyState({
+      body.innerHTML = `<tr><td colspan="10">${emptyState({
     iconName: 'search',
     title: 'No matching bookings',
   })}</td></tr>`;
@@ -483,6 +491,7 @@ export async function render(container, { query } = {}) {
     filtered = bookings.filter((booking) => {
       if (!inDateRange(booking.booking_date, from, to)) return false;
       if (status !== 'all' && booking.status !== status) return false;
+      if (typeSelect.value !== 'all' && booking.booking_type !== typeSelect.value) return false;
       if (!paidByMatches(booking.payment_methods, paidBySelect.value)) return false;
       if (!term) return true;
       return [booking.number, booking.customer_name, booking.destination, booking.pnr, booking.status, booking.passenger_names]
@@ -502,6 +511,7 @@ export async function render(container, { query } = {}) {
 
   searchInput.addEventListener('input', applyFilters);
   statusSelect.addEventListener('change', applyFilters);
+  typeSelect.addEventListener('change', applyFilters);
   paidBySelect.addEventListener('change', applyFilters);
   body.addEventListener('click', (event) => {
     const row = event.target.closest('tr[data-id]');
